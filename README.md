@@ -43,7 +43,7 @@ npx promptbill ui
 - **One-Click Xero & QuickBooks Online Invoice CSV Exports**.
 - **Unlimited Multi-Client & Multi-Repo Profiles**.
 
-Unlock Pro: **[Get PromptBill Pro ($19 one-time)](https://polar.sh/danielneuron)**
+Unlock Pro: **[Get PromptBill Pro ($19 one-time)](https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A)**
 
 ```bash
 promptbill activate PBILL-XXXX-XXXX-XXXX

@@ -9,10 +9,11 @@ export const POLAR_API_BASE =
   process.env.PROMPTBILL_POLAR_API_BASE || "https://api.polar.sh";
 
 export const DEFAULT_POLAR_ORG_ID =
-  process.env.PROMPTBILL_POLAR_ORG_ID || "POLAR_ORG_ID_PENDING";
+  process.env.PROMPTBILL_POLAR_ORG_ID || "39f0b7ec-7230-4e14-8c05-f3dacb9b49c1";
 
 export const DEFAULT_POLAR_CHECKOUT_URL =
-  process.env.PROMPTBILL_POLAR_CHECKOUT_URL || "https://polar.sh/danielneuron";
+  process.env.PROMPTBILL_POLAR_CHECKOUT_URL ||
+  "https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A";
 
 export const POLAR_PRODUCT_PRICE_USD = 19;
 

@@ -257,7 +257,7 @@ export function generateInvoicePdf(doc: InvoiceDocument): Buffer {
   if (!doc.isPro) {
     p1.fillRect(MARGIN_X, 26, rightX - MARGIN_X, 24, 0.98, 0.95, 0.88);
     p1.text(
-      "Generated with PromptBill Free - Unlock Pro ($19 one-time) at polar.sh/danielneuron to remove watermark",
+      "Generated with PromptBill Free - Unlock Pro ($19 one-time) at danielneuron.github.io/promptbill",
       MARGIN_X + 10,
       35,
       { size: 8.2, bold: true, color: [0.55, 0.34, 0.05] },
