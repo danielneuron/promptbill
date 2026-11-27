@@ -1,6 +1,6 @@
 {
   "name": "promptbill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "100% local-first AI coding cost attribution & client billing invoice studio for Claude Code, OpenAI Codex CLI, Cursor, Anthropic, OpenAI & OpenRouter.",
   "keywords": [
     "ai-billing",

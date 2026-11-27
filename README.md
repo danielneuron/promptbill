@@ -1,8 +1,14 @@
 # PromptBill
 
+[![CI](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml/badge.svg)](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Live Preview](https://img.shields.io/badge/Live%20Calculator-GitHub%20Pages-175cd3)](https://danielneuron.github.io/promptbill/)
+
 **Stop eating your AI coding bill on client projects.**
 
-PromptBill is a **100% local-first, zero-dependency, open-core** CLI & web studio that scans your local **Claude Code**, **OpenAI Codex CLI**, and **Anthropic / OpenAI / OpenRouter / Cursor CSV** usage logs, attributes every token to its **Git repository**, and turns it into **client-ready PDF & Xero/QuickBooks invoices** in 10 seconds.
+PromptBill is a **100% local-first, zero-dependency, open-core** CLI & web studio that scans your local **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, and **Anthropic / OpenAI / OpenRouter / Cursor CSV** usage logs, attributes every token to its **Git repository**, and turns it into **client-ready PDF & Xero/QuickBooks invoices** in 10 seconds.
+
+![PromptBill CLI & Client PDF Invoice Preview](./assets/preview.svg)
 
 - **Zero telemetry. Zero cloud uploads.** Your prompts, code, and usage logs never leave your machine.
 - **Zero runtime dependencies.** No Puppeteer, no Chromium download — installs & runs instantly on Linux, macOS, and Windows (Node.js `>= 18`).

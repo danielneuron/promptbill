@@ -16,6 +16,7 @@ import {
   getLocalLicenseState,
   parseClaudeJsonlContent,
   parseCodexJsonlContent,
+  parseGeminiSessionContent,
   parseUsageCsv,
   resolveRepoFromCwd,
   saveClient,
@@ -126,6 +127,30 @@ test("Codex CLI JSONL parser computes cumulative deltas without double-counting"
   assert.equal(records[1].cacheReadTokens, 3_000);
   assert.equal(records[1].outputTokens, 1_500);
   assert.equal(records[0].repoName, "billing-portal");
+});
+
+test("Gemini CLI session parser attributes tokens including cached and thought tokens", () => {
+  const sessionJson = JSON.stringify({
+    sessionId: "gem-1",
+    cwd: "/tmp/nonexistent/client-mobile-app",
+    startTime: "2026-11-23T09:00:00.000Z",
+    messages: [
+      {
+        id: "m1",
+        timestamp: "2026-11-23T09:05:00.000Z",
+        model: "gemini-2.5-pro",
+        tokens: { input: 20_000, cached: 5_000, output: 2_000, thoughts: 1_000 },
+      },
+    ],
+  });
+  const records = parseGeminiSessionContent(sessionJson, "/home/dev/.gemini/tmp/abc/chats/session-1.json");
+  assert.equal(records.length, 1);
+  assert.equal(records[0].provider, "gemini-cli");
+  assert.equal(records[0].repoName, "client-mobile-app");
+  assert.equal(records[0].inputTokens, 15_000);
+  assert.equal(records[0].cacheReadTokens, 5_000);
+  assert.equal(records[0].outputTokens, 3_000);
+  assert.ok(records[0].costUsd > 0);
 });
 
 test("CSV importer parses OpenRouter & Anthropic CSV formats cleanly", () => {

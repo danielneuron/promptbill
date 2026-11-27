@@ -2,6 +2,7 @@ import { buildDemoUsageRecords } from "../demo/sample-data.js";
 import { scanClaudeCodeLogs } from "../parsers/claude-code.js";
 import { scanCodexLogs } from "../parsers/codex-cli.js";
 import { loadImportedRecords } from "../parsers/csv-importer.js";
+import { scanGeminiCliLogs } from "../parsers/gemini-cli.js";
 import { loadCustomPricing } from "../pricing/models.js";
 import type {
   DailySummary,
@@ -20,6 +21,7 @@ export interface ScanOptions {
   repoFilter?: string[];
   claudeDirs?: string[];
   codexDirs?: string[];
+  geminiDirs?: string[];
   includeImports?: boolean;
 }
 
@@ -156,11 +158,12 @@ export function scanUsage(options: ScanOptions = {}): ScanResult {
     const customPricing = loadCustomPricing();
     const claude = scanClaudeCodeLogs(options.claudeDirs, customPricing);
     const codex = scanCodexLogs(options.codexDirs, customPricing);
+    const gemini = scanGeminiCliLogs(options.geminiDirs, customPricing);
     const imported = options.includeImports === false ? [] : loadImportedRecords();
-    rawRecords = [...claude, ...codex, ...imported];
+    rawRecords = [...claude, ...codex, ...gemini, ...imported];
     if (rawRecords.length === 0) {
       warnings.push(
-        "No local Claude Code (~/.claude/projects), Codex (~/.codex/sessions), or imported CSV records found. Try `promptbill scan --demo` or `promptbill import <file.csv>`.",
+        "No local Claude Code (~/.claude/projects), Codex (~/.codex/sessions), Gemini CLI (~/.gemini/tmp), or imported CSV records found. Try `promptbill scan --demo` or `promptbill import <file.csv>`.",
       );
     }
   }
