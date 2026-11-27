@@ -12,15 +12,15 @@ PromptBill is a **100% local-first, zero-dependency, open-core** CLI & web studi
 ## Try It in 5 Seconds (Demo Mode)
 
 ```bash
-npx promptbill scan --demo
-npx promptbill ui --demo
+npx github:danielneuron/promptbill scan --demo
+npx github:danielneuron/promptbill ui --demo
 ```
 
 Or scan your real local Claude Code (`~/.claude/projects`) and Codex CLI (`~/.codex/sessions`) logs right away:
 
 ```bash
-npx promptbill scan --days 30
-npx promptbill ui
+npx github:danielneuron/promptbill scan --days 30
+npx github:danielneuron/promptbill ui
 ```
 
 ---
