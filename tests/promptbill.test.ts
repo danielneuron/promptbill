@@ -1,0 +1,330 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  activatePolarLicense,
+  buildInvoiceDocument,
+  calculateTokenCostUsd,
+  clearRepoCache,
+  deactivatePolarLicense,
+  exportQuickBooksInvoiceCsv,
+  exportRepoSummaryCsv,
+  exportXeroInvoiceCsv,
+  generateInvoicePdf,
+  getLocalLicenseState,
+  parseClaudeJsonlContent,
+  parseCodexJsonlContent,
+  parseUsageCsv,
+  resolveRepoFromCwd,
+  saveClient,
+  scanUsage,
+  startUiServer,
+  validatePolarLicense,
+} from "../src/index.js";
+
+function withTempHome<T>(fn: (tmpDir: string) => Promise<T> | T): Promise<T> {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "promptbill-test-"));
+  const prevHome = process.env.PROMPTBILL_HOME;
+  const prevOrg = process.env.PROMPTBILL_POLAR_ORG_ID;
+  process.env.PROMPTBILL_HOME = tmpDir;
+  process.env.PROMPTBILL_POLAR_ORG_ID = "org-test-uuid-1234";
+  return Promise.resolve()
+    .then(() => fn(tmpDir))
+    .finally(() => {
+      if (prevHome === undefined) delete process.env.PROMPTBILL_HOME;
+      else process.env.PROMPTBILL_HOME = prevHome;
+      if (prevOrg === undefined) delete process.env.PROMPTBILL_POLAR_ORG_ID;
+      else process.env.PROMPTBILL_POLAR_ORG_ID = prevOrg;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+}
+
+test("model pricing handles dated variants, provider prefixes, and cache tokens", () => {
+  const cost = calculateTokenCostUsd("anthropic/claude-sonnet-4-6-20260201", {
+    inputTokens: 1_000_000,
+    outputTokens: 500_000,
+    cacheWriteTokens: 1_000_000,
+    cacheReadTokens: 2_000_000,
+  });
+  // 3.0 + 7.5 + 3.75 + 0.6 = 14.85
+  assert.equal(cost, 14.85);
+});
+
+test("Claude Code JSONL parser deduplicates streaming chunks by message.id + requestId", () => {
+  const jsonl = [
+    JSON.stringify({
+      type: "assistant",
+      sessionId: "sess-1",
+      requestId: "req-1",
+      timestamp: "2026-11-20T10:00:00.000Z",
+      cwd: "/tmp/nonexistent/acme-api",
+      message: {
+        id: "msg-1",
+        model: "claude-sonnet-4-6",
+        usage: { input_tokens: 1000, output_tokens: 50, cache_read_input_tokens: 5000 },
+      },
+    }),
+    // Final chunk for the same requestId/message.id with full output_tokens
+    JSON.stringify({
+      type: "assistant",
+      sessionId: "sess-1",
+      requestId: "req-1",
+      timestamp: "2026-11-20T10:00:02.000Z",
+      cwd: "/tmp/nonexistent/acme-api",
+      message: {
+        id: "msg-1",
+        model: "claude-sonnet-4-6",
+        usage: { input_tokens: 1000, output_tokens: 400, cache_read_input_tokens: 5000 },
+      },
+    }),
+  ].join("\n");
+
+  const records = parseClaudeJsonlContent(jsonl, "/home/dev/.claude/projects/-acme-api/sess-1.jsonl");
+  assert.equal(records.length, 1);
+  assert.equal(records[0].outputTokens, 400);
+  assert.equal(records[0].repoName, "acme-api");
+  assert.ok(records[0].costUsd > 0);
+});
+
+test("Codex CLI JSONL parser computes cumulative deltas without double-counting", () => {
+  const jsonl = [
+    JSON.stringify({
+      type: "session_meta",
+      timestamp: "2026-11-21T08:00:00.000Z",
+      payload: { id: "codex-s1", cwd: "/tmp/nonexistent/billing-portal", model: "gpt-5.2-codex" },
+    }),
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: "2026-11-21T08:01:00.000Z",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: { input_tokens: 10_000, cached_input_tokens: 4_000, output_tokens: 1_000 },
+        },
+      },
+    }),
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: "2026-11-21T08:03:00.000Z",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: { input_tokens: 15_000, cached_input_tokens: 7_000, output_tokens: 2_500 },
+        },
+      },
+    }),
+  ].join("\n");
+
+  const records = parseCodexJsonlContent(jsonl, "/home/dev/.codex/sessions/codex-s1.jsonl");
+  assert.equal(records.length, 2);
+  assert.equal(records[0].inputTokens, 6_000);
+  assert.equal(records[0].cacheReadTokens, 4_000);
+  assert.equal(records[0].outputTokens, 1_000);
+  assert.equal(records[1].inputTokens, 2_000); // delta raw 5000 - delta cached 3000
+  assert.equal(records[1].cacheReadTokens, 3_000);
+  assert.equal(records[1].outputTokens, 1_500);
+  assert.equal(records[0].repoName, "billing-portal");
+});
+
+test("CSV importer parses OpenRouter & Anthropic CSV formats cleanly", () => {
+  const openRouterCsv = [
+    'generation_id,created_at,model,tokens_prompt,tokens_completion,cost_total,project',
+    'gen-1,2026-11-22T12:00:00Z,anthropic/claude-sonnet-4-6,120000,25000,0.735,"acme-api"',
+  ].join("\n");
+
+  const parsed = parseUsageCsv(openRouterCsv, "fallback");
+  assert.equal(parsed.provider, "openrouter-csv");
+  assert.equal(parsed.records.length, 1);
+  assert.equal(parsed.records[0].repoName, "acme-api");
+  assert.equal(parsed.records[0].costUsd, 0.735);
+  assert.equal(parsed.records[0].costSource, "reported");
+});
+
+test("Git repo mapper resolves enclosing repository origin name from nested folder", () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "pb-git-"));
+  try {
+    const repoDir = path.join(base, "my-folder");
+    const nested = path.join(repoDir, "apps", "web");
+    fs.mkdirSync(path.join(repoDir, ".git"), { recursive: true });
+    fs.mkdirSync(nested, { recursive: true });
+    fs.writeFileSync(
+      path.join(repoDir, ".git", "config"),
+      '[remote "origin"]\n\turl = https://github.com/acme/payments-core.git\n',
+    );
+    clearRepoCache();
+    const resolved = resolveRepoFromCwd(nested);
+    assert.equal(resolved.repoName, "payments-core");
+    assert.equal(resolved.repoRoot, repoDir);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("Invoice builder & native PDF generator enforce Free watermark vs clean Pro + Page 2 audit", () => {
+  const scan = scanUsage({ demo: true });
+  assert.ok(scan.repos.length >= 3);
+
+  const freeDoc = buildInvoiceDocument({
+    scan,
+    seller: { name: "DanielNeuron Studio", email: "billing@studio.example" },
+    client: { name: "Elena Vance", company: "Acme FinTech Pty Ltd" },
+    repos: ["acme-payments-api", "acme-web-portal"],
+    laborHours: 10,
+    laborRate: 120,
+    markupPercent: 15,
+    taxPercent: 10,
+    includeAuditAppendix: true,
+    isPro: false,
+  });
+  const freePdf = generateInvoicePdf(freeDoc);
+  const freeText = freePdf.toString("latin1");
+  assert.ok(freeText.startsWith("%PDF-1.4"));
+  assert.ok(freeText.trimEnd().endsWith("%%EOF"));
+  assert.ok(freeText.includes("Generated with PromptBill Free"));
+  assert.ok(!freeText.includes("AI COMPUTE AUDIT APPENDIX"));
+
+  const proDoc = buildInvoiceDocument({
+    scan,
+    seller: { name: "DanielNeuron Studio", email: "billing@studio.example" },
+    client: { name: "Elena Vance", company: "Acme FinTech Pty Ltd" },
+    repos: ["acme-payments-api", "acme-web-portal"],
+    laborHours: 10,
+    laborRate: 120,
+    markupPercent: 15,
+    taxPercent: 10,
+    includeAuditAppendix: true,
+    isPro: true,
+  });
+  const proPdf = generateInvoicePdf(proDoc);
+  const proText = proPdf.toString("latin1");
+  assert.ok(proText.startsWith("%PDF-1.4"));
+  assert.ok(proText.trimEnd().endsWith("%%EOF"));
+  assert.ok(!proText.includes("Generated with PromptBill Free"));
+  assert.ok(proText.includes("AI COMPUTE AUDIT APPENDIX"));
+  assert.ok(proText.includes("Acme FinTech Pty Ltd"));
+});
+
+test("Accounting CSV exporters produce valid Xero, QuickBooks, and sanitized repo CSV", () => {
+  const scan = scanUsage({ demo: true });
+  const repoCsv = exportRepoSummaryCsv(scan);
+  assert.ok(repoCsv.startsWith("Repository,Providers,Models"));
+  assert.ok(repoCsv.includes("acme-payments-api"));
+
+  const doc = buildInvoiceDocument({
+    scan,
+    seller: { name: "Studio" },
+    client: { name: "=SUM(A1)", company: "Acme, \"Ltd\"" },
+    repos: ["acme-payments-api"],
+    taxPercent: 10,
+    isPro: true,
+  });
+  const xero = exportXeroInvoiceCsv(doc);
+  assert.ok(xero.includes("*ContactName,EmailAddress,*InvoiceNumber"));
+  assert.ok(xero.includes('"Acme, ""Ltd"""'));
+
+  const qb = exportQuickBooksInvoiceCsv(doc);
+  assert.ok(qb.includes("*InvoiceNo,*Customer,*InvoiceDate"));
+});
+
+test("Polar.sh License Key activate, validate, offline grace & deactivate lifecycle", async () => {
+  await withTempHome(async () => {
+    assert.equal(getLocalLicenseState().active, false);
+
+    const mockFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      const target = String(url);
+      const body = JSON.parse(String(init?.body || "{}"));
+      if (target.endsWith("/license-keys/activate")) {
+        assert.equal(body.key, "PBILL-VALID-1234-5678");
+        assert.equal(body.organization_id, "org-test-uuid-1234");
+        return new Response(
+          JSON.stringify({
+            id: "act-999",
+            license_key: { status: "granted", expires_at: null, customer: { email: "buyer@example.com" } },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (target.endsWith("/license-keys/validate")) {
+        return new Response(JSON.stringify({ status: "granted", expires_at: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (target.endsWith("/license-keys/deactivate")) {
+        return new Response(null, { status: 204 });
+      }
+      return new Response("Not found", { status: 404 });
+    }) as typeof fetch;
+
+    const activated = await activatePolarLicense("PBILL-VALID-1234-5678", { fetchImpl: mockFetch });
+    assert.equal(activated.active, true);
+    assert.equal(activated.tier, "pro");
+    assert.equal(activated.customerEmail, "buyer@example.com");
+
+    const validated = await validatePolarLicense({ fetchImpl: mockFetch });
+    assert.equal(validated.active, true);
+
+    // Offline grace fallback when network throws
+    const offlineState = await validatePolarLicense({
+      fetchImpl: (async () => {
+        throw new Error("ENOTFOUND");
+      }) as typeof fetch,
+    });
+    assert.equal(offlineState.active, true);
+    assert.ok(offlineState.statusMessage.includes("offline grace"));
+
+    // Multi-client profile gating check
+    saveClient({ id: "c1", name: "Client 1", repos: ["r1"], defaultMarkupPercent: 10, defaultTaxPercent: 0, defaultCurrency: "USD" }, false);
+    assert.throws(
+      () => saveClient({ id: "c2", name: "Client 2", repos: ["r2"], defaultMarkupPercent: 10, defaultTaxPercent: 0, defaultCurrency: "USD" }, false),
+      /Free tier supports 1 saved client/,
+    );
+    const proClients = saveClient({ id: "c2", name: "Client 2", repos: ["r2"], defaultMarkupPercent: 10, defaultTaxPercent: 0, defaultCurrency: "USD" }, true);
+    assert.equal(proClients.length, 2);
+
+    const deact = await deactivatePolarLicense({ fetchImpl: mockFetch });
+    assert.equal(deact.deactivatedRemote, true);
+    assert.equal(getLocalLicenseState().active, false);
+  });
+});
+
+test("Local Web UI server serves HTML, demo scan JSON, PDF invoice & Pro gating", async () => {
+  await withTempHome(async () => {
+    const { server, url } = await startUiServer({ port: 0, demo: true });
+    try {
+      const htmlRes = await fetch(`${url}/`);
+      assert.equal(htmlRes.status, 200);
+      const html = await htmlRes.text();
+      assert.ok(html.includes("PromptBill Studio"));
+      assert.ok(html.includes('closedby="any"'));
+
+      const scanRes = await fetch(`${url}/api/scan?demo=1`);
+      assert.equal(scanRes.status, 200);
+      const scanJson = (await scanRes.json()) as { repos: unknown[]; totalCostUsd: number };
+      assert.ok(scanJson.repos.length >= 3);
+      assert.ok(scanJson.totalCostUsd > 0);
+
+      const pdfRes = await fetch(`${url}/api/invoice/pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demo: true, client: { name: "Test Client" } }),
+      });
+      assert.equal(pdfRes.status, 200);
+      assert.equal(pdfRes.headers.get("content-type"), "application/pdf");
+      const pdfBytes = Buffer.from(await pdfRes.arrayBuffer());
+      assert.ok(pdfBytes.toString("latin1").startsWith("%PDF-1.4"));
+
+      // Xero export blocked on Free tier
+      const xeroRes = await fetch(`${url}/api/export/xero`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demo: true }),
+      });
+      assert.equal(xeroRes.status, 403);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});

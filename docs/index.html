@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PromptBill — Turn Claude Code &amp; Codex Logs into Client-Ready Invoices</title>
+  <meta name="description" content="100% local-first open-source CLI &amp; studio that attributes Claude Code, OpenAI Codex, Cursor &amp; OpenRouter spend to Git repos and generates branded PDF &amp; Xero/QuickBooks client invoices.">
+  <style>
+    :root {
+      --bg-light: #f8fafc;
+      --bg-dark: #090d16;
+      --surface-light: #ffffff;
+      --surface-dark: #111827;
+      --surface-alt-light: #eff4fb;
+      --surface-alt-dark: #182235;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #475569;
+      --muted-dark: #94a3b8;
+      --border-light: #dbe3ef;
+      --border-dark: #243047;
+      --brand-light: #175cd3;
+      --brand-dark: #60a5fa;
+      --brand-text-light: #ffffff;
+      --brand-text-dark: #061024;
+      --ok-light: #15803d;
+      --ok-dark: #4ade80;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --brand: var(--brand-light);
+      --brand-text: var(--brand-text-light);
+      --ok: var(--ok-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --brand: var(--brand-dark);
+        --brand-text: var(--brand-text-dark);
+        --ok: var(--ok-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+      }
+
+      color-scheme: light dark;
+      accent-color: var(--brand);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 24px 20px 80px; }
+    nav {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .logo { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; text-decoration: none; color: var(--text); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 500; }
+    .nav-links a:hover { color: var(--text); }
+
+    .hero { padding: 54px 0 36px; text-align: center; max-width: 780px; margin: 0 auto; }
+    .pill {
+      display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem;
+      font-weight: 600; background: var(--surface-alt); border: 1px solid var(--border); color: var(--brand);
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.12; letter-spacing: -0.03em; margin: 16px 0; }
+    .hero p { font-size: 1.12rem; color: var(--muted); margin: 0 auto 24px; max-width: 640px; }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 22px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px;
+      font-weight: 700; font-size: 0.96rem; text-decoration: none; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .btn.primary { background: var(--brand); color: var(--brand-text); border-color: var(--brand); }
+    .code-bar {
+      display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.9rem;
+    }
+
+    section { margin-top: 56px; }
+    h2 { font-size: 1.6rem; letter-spacing: -0.02em; margin: 0 0 12px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+
+    .calc-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 20px; align-items: start; }
+    @media (max-width: 820px) { .calc-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; }
+    input, select {
+      width: 100%; font: inherit; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .inv-sheet {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+    .inv-head { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    .inv-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.92rem; }
+    .inv-total { display: flex; justify-content: space-between; padding-top: 12px; font-size: 1.2rem; font-weight: 800; color: var(--brand); }
+
+    .pricing { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 760px) { .pricing { grid-template-columns: 1fr; } }
+    .price-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 26px; display: flex; flex-direction: column; }
+    .price-card.featured { border: 2px solid var(--brand); }
+    .price-tag { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0; }
+    ul.checks { list-style: none; padding: 0; margin: 16px 0 24px; flex: 1; }
+    ul.checks li { padding: 5px 0; font-size: 0.94rem; }
+    ul.checks li::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+
+    footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav aria-label="Primary navigation">
+      <a class="logo" href="#">PromptBill</a>
+      <div class="nav-links">
+        <a href="#calculator">Live Invoice Preview</a>
+        <a href="#pricing">Pricing</a>
+        <a href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">GitHub (MIT)</a>
+        <a class="btn primary" style="padding:8px 14px;font-size:0.86rem" href="https://polar.sh/danielneuron" id="navCheckout" target="_blank" rel="noopener">Get Pro — $19</a>
+      </div>
+    </nav>
+
+    <div class="hero">
+      <span class="pill">100% Local-First • Zero Telemetry • Open-Core MIT</span>
+      <h1>Stop eating your AI coding bill on client projects.</h1>
+      <p>PromptBill scans local Claude Code, OpenAI Codex CLI, and Cursor/API logs, maps every token to its Git repository, and generates client-ready PDF &amp; Xero/QuickBooks invoices in 10 seconds.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://polar.sh/danielneuron" id="heroCheckout" target="_blank" rel="noopener">Unlock PromptBill Pro — $19 one-time</a>
+        <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">View Free OSS on GitHub</a>
+      </div>
+      <div class="code-bar">
+        <code id="installCmd">npx promptbill ui --demo</code>
+        <button type="button" class="btn" style="padding:4px 10px;font-size:0.8rem" id="copyBtn">Copy</button>
+      </div>
+    </div>
+
+    <section id="calculator">
+      <h2>Interactive Client Pass-Through Preview</h2>
+      <p class="sub">See how much unbilled AI compute you recover on your very next invoice — zero prompts or code ever leave your laptop.</p>
+      <div class="calc-grid">
+        <div class="card">
+          <div class="field">
+            <label for="cClient">Client Name</label>
+            <input id="cClient" value="Acme FinTech Pty Ltd">
+          </div>
+          <div class="field">
+            <label for="cAi">Monthly AI Spend on Client Repos (USD)</label>
+            <input id="cAi" type="number" min="0" step="10" value="240">
+          </div>
+          <div class="field">
+            <label for="cMarkup">Pass-Through Handling Markup (%)</label>
+            <input id="cMarkup" type="number" min="0" max="100" step="1" value="15">
+          </div>
+          <div class="field">
+            <label for="cHours">Engineering Hours (optional)</label>
+            <input id="cHours" type="number" min="0" step="1" value="20">
+          </div>
+          <div class="field">
+            <label for="cRate">Hourly Rate (USD)</label>
+            <input id="cRate" type="number" min="0" step="5" value="135">
+          </div>
+          <div class="field">
+            <label for="cTax">GST / VAT (%)</label>
+            <input id="cTax" type="number" min="0" max="30" step="1" value="10">
+          </div>
+        </div>
+        <div class="inv-sheet" aria-live="polite">
+          <div class="inv-head">
+            <div>
+              <strong style="font-size:1.05rem">INVOICE #PB-2026-042</strong>
+              <div style="color:var(--muted);font-size:0.86rem">Bill To: <span id="oClient">Acme FinTech Pty Ltd</span></div>
+            </div>
+            <span class="pill">Pro Clean PDF</span>
+          </div>
+          <div class="inv-row"><span>Software Engineering Delivery</span><strong id="oLabor">$2,700.00</strong></div>
+          <div class="inv-row"><span>AI Compute Pass-Through (Claude Code + Codex)</span><strong id="oAi">$240.00</strong></div>
+          <div class="inv-row"><span>AI Tooling Overhead (<span id="oMarkupPct">15</span>%)</span><strong id="oMarkup">$36.00</strong></div>
+          <div class="inv-row"><span>Tax / GST (<span id="oTaxPct">10</span>%)</span><strong id="oTax">$297.60</strong></div>
+          <div class="inv-total"><span>Total Due (USD)</span><span id="oTotal">$3,273.60</span></div>
+          <p style="margin:16px 0 0;font-size:0.84rem;color:var(--muted)">Includes Page 2 Sanitized AI Compute Audit Appendix (dates, repos, models, token totals &amp; commit titles — zero source code or prompts exposed).</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <h2>Simple Pricing — No Subscription Fatigue</h2>
+      <p class="sub">Start free with the MIT open-source CLI. Upgrade once if it saves you time on client billing.</p>
+      <div class="pricing">
+        <div class="price-card">
+          <h3>Free Open-Source (MIT)</h3>
+          <div class="price-tag">$0</div>
+          <p style="color:var(--muted);margin:0">Everything you need to track AI spend by Git repository locally.</p>
+          <ul class="checks">
+            <li>Claude Code &amp; Codex CLI local JSONL parsers</li>
+            <li>Anthropic, OpenAI, OpenRouter &amp; Cursor CSV import</li>
+            <li>Automatic Git repository cost attribution</li>
+            <li>Interactive local Web UI + terminal table + repo CSV</li>
+            <li>Watermarked PDF invoice preview</li>
+          </ul>
+          <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">Use Free via GitHub / npx</a>
+        </div>
+        <div class="price-card featured">
+          <h3>PromptBill Pro</h3>
+          <div class="price-tag">$19 <span style="font-size:0.95rem;font-weight:500;color:var(--muted)">one-time</span></div>
+          <p style="color:var(--muted);margin:0">Pays for itself on the very first client invoice. Lifetime updates, up to 3 machines.</p>
+          <ul class="checks">
+            <li>Unwatermarked, branded Client-Ready PDF invoices</li>
+            <li>Sanitized Page 2 AI Audit Appendix with git commit hints</li>
+            <li>One-click Xero &amp; QuickBooks Online invoice CSV exports</li>
+            <li>Unlimited saved multi-client &amp; multi-repo billing profiles</li>
+            <li>Instant Polar.sh license key — 14-day no-questions refund</li>
+          </ul>
+          <a class="btn primary" href="https://polar.sh/danielneuron" id="cardCheckout" target="_blank" rel="noopener">Buy PromptBill Pro ($19)</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Built by <strong>danielneuron</strong> • MIT Open-Core • 100% Local-First</span>
+      <span>Payments &amp; Tax handled securely by Polar.sh</span>
+    </footer>
+  </div>
+
+  <script>
+    function recalc() {
+      const client = document.getElementById("cClient").value || "Client";
+      const ai = Math.max(0, Number(document.getElementById("cAi").value) || 0);
+      const mp = Math.max(0, Number(document.getElementById("cMarkup").value) || 0);
+      const hrs = Math.max(0, Number(document.getElementById("cHours").value) || 0);
+      const rate = Math.max(0, Number(document.getElementById("cRate").value) || 0);
+      const tp = Math.max(0, Number(document.getElementById("cTax").value) || 0);
+
+      const labor = hrs * rate;
+      const markup = (ai * mp) / 100;
+      const sub = labor + ai + markup;
+      const tax = (sub * tp) / 100;
+      const total = sub + tax;
+
+      const f = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("oClient").textContent = client;
+      document.getElementById("oLabor").textContent = f(labor);
+      document.getElementById("oAi").textContent = f(ai);
+      document.getElementById("oMarkupPct").textContent = String(mp);
+      document.getElementById("oMarkup").textContent = f(markup);
+      document.getElementById("oTaxPct").textContent = String(tp);
+      document.getElementById("oTax").textContent = f(tax);
+      document.getElementById("oTotal").textContent = f(total);
+    }
+    ["cClient", "cAi", "cMarkup", "cHours", "cRate", "cTax"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", recalc);
+    });
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById("installCmd").textContent);
+        document.getElementById("copyBtn").textContent = "Copied!";
+        setTimeout(() => { document.getElementById("copyBtn").textContent = "Copy"; }, 1800);
+      } catch {}
+    });
+    recalc();
+  </script>
+</body>
+</html>
