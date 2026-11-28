@@ -16,7 +16,8 @@ import {
 } from "./license/polar.js";
 import { parseUsageCsv, saveImportedRecords } from "./parsers/csv-importer.js";
 import { generateInvoicePdf } from "./pdf/invoice-pdf.js";
-import { scanUsage } from "./scanner/scan.js";
+import { mergeScanResults, scanUsage } from "./scanner/scan.js";
+import type { ScanResult } from "./types.js";
 import {
   loadClients,
   loadSellerProfile,
@@ -86,15 +87,16 @@ function padLeft(s: string, len: number): string {
 }
 
 function printHelp(): void {
-  const { checkoutUrl } = getPolarConfig();
-  console.log(`PromptBill v1.2.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
+  const { checkoutUrl, agencyCheckoutUrl } = getPolarConfig();
+  console.log(`PromptBill v1.3.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
 
 Usage:
   promptbill scan [--days 30] [--repo <name>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json] [--demo]
+  promptbill merge <scan1.json> <scan2.json> [...] [--out merged.json] [--repos "r1,r2"]
   promptbill ui [--port 4319] [--demo]
-  promptbill invoice --client "<name>" [--repos "r1,r2"] [--hours 10 --rate 125] [--markup 15]
-                     [--tax 10] [--currency USD|AUD|EUR|GBP] [--fx 1.0] [--audit] [--out invoice.pdf] [--demo]
-  promptbill export --format csv|xero|quickbooks|json [--client "<name>"] [--repos "r1,r2"] [--out file] [--demo]
+  promptbill invoice --client "<name>" [--from-scan merged.json] [--repos "r1,r2"] [--hours 10 --rate 125]
+                     [--markup 15] [--tax 10] [--currency USD|AUD|EUR|GBP] [--fx 1.0] [--audit] [--out invoice.pdf] [--demo]
+  promptbill export --format csv|xero|quickbooks|json [--from-scan merged.json] [--client "<name>"] [--repos "r1,r2"] [--out file] [--demo]
   promptbill import <usage.csv> [--project <name>]
   promptbill clients list|add|remove [options]
   promptbill seller --name "<studio>" [--email "..."] [--tax-id "..."] [--payment "..."]
@@ -103,14 +105,14 @@ Usage:
   promptbill status
 
 100% local-first: your logs, prompts, and code never leave your machine.
-Pro ($19 one-time): unwatermarked branded PDFs, Xero/QuickBooks CSV, multi-client profiles & audit appendix.
-Get Pro: ${checkoutUrl}`);
+Solo Pro ($19 one-time, 3 machines): ${checkoutUrl}
+Agency Team ($49 one-time, 25 machines + team rollup): ${agencyCheckoutUrl}`);
 }
 
 async function main(): Promise<void> {
   const { command, positionals, flags } = parseArgv(process.argv.slice(2));
   if (flags.version) {
-    console.log("promptbill 1.2.0");
+    console.log("promptbill 1.3.0");
     return;
   }
   if (flags.help || command === "help") {
@@ -174,14 +176,48 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (command === "invoice") {
-    const lic = getLocalLicenseState();
-    const scan = scanUsage({
-      demo,
-      days: numFlag(flags, "days", 0) || undefined,
+  if (command === "merge") {
+    if (positionals.length < 1) {
+      console.error("Usage: promptbill merge <scan1.json> <scan2.json> [...] [--out merged.json] [--repos r1,r2]");
+      process.exitCode = 1;
+      return;
+    }
+    const scans: ScanResult[] = positionals.map((p) => {
+      const parsed = JSON.parse(fs.readFileSync(path.resolve(p), "utf8")) as ScanResult;
+      if (!parsed || !Array.isArray(parsed.records)) {
+        throw new Error(`Invalid PromptBill scan JSON: ${p}`);
+      }
+      return parsed;
+    });
+    const repoArg = strFlag(flags, "repos") || strFlag(flags, "repo");
+    const merged = mergeScanResults(scans, {
       fromDate: strFlag(flags, "from"),
       toDate: strFlag(flags, "to"),
+      repoFilter: repoArg ? repoArg.split(",") : undefined,
     });
+    const outFile = strFlag(flags, "out");
+    if (outFile) {
+      fs.writeFileSync(path.resolve(outFile), JSON.stringify(merged, null, 2), "utf8");
+      console.log(
+        `Merged ${positionals.length} scan file(s) -> ${path.resolve(outFile)} (${merged.repos.length} repo(s), ${merged.totalRequests} requests, $${merged.totalCostUsd.toFixed(2)} USD)`,
+      );
+    } else {
+      console.log(JSON.stringify(merged, null, 2));
+    }
+    return;
+  }
+
+  if (command === "invoice") {
+    const lic = getLocalLicenseState();
+    const fromScanPath = strFlag(flags, "from-scan");
+    const scan: ScanResult = fromScanPath
+      ? (JSON.parse(fs.readFileSync(path.resolve(fromScanPath), "utf8")) as ScanResult)
+      : scanUsage({
+          demo,
+          days: numFlag(flags, "days", 0) || undefined,
+          fromDate: strFlag(flags, "from"),
+          toDate: strFlag(flags, "to"),
+        });
 
     const clientName = strFlag(flags, "client") || (demo ? "Acme FinTech Pty Ltd" : "Client");
     const repoArg = strFlag(flags, "repos") || strFlag(flags, "repo");
@@ -229,11 +265,14 @@ async function main(): Promise<void> {
     const lic = getLocalLicenseState();
     const format = (strFlag(flags, "format") || "csv").toLowerCase();
     const repoArg = strFlag(flags, "repos") || strFlag(flags, "repo");
-    const scan = scanUsage({
-      demo,
-      days: numFlag(flags, "days", 0) || undefined,
-      repoFilter: repoArg ? repoArg.split(",") : undefined,
-    });
+    const fromScanPath = strFlag(flags, "from-scan");
+    const scan: ScanResult = fromScanPath
+      ? (JSON.parse(fs.readFileSync(path.resolve(fromScanPath), "utf8")) as ScanResult)
+      : scanUsage({
+          demo,
+          days: numFlag(flags, "days", 0) || undefined,
+          repoFilter: repoArg ? repoArg.split(",") : undefined,
+        });
 
     let output: string;
     if (format === "json") {

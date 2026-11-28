@@ -41,18 +41,27 @@ npx github:danielneuron/promptbill ui
 - **Interactive Local Studio UI**: Inspect repo spend, toggle billable repos, configure labor hours + pass-through markup + GST/VAT, and preview/download PDF invoices.
 - **Standard Repo Summary CSV & JSON Export**.
 
-### PromptBill Pro ($19 One-Time via Polar.sh)
-> Pays for itself on your very first client invoice. Lifetime license (up to 3 machines), 14-day refund guarantee.
+### PromptBill Pro ($19 One-Time) & Agency Team ($49 One-Time) via Polar.sh
+> Pays for itself on your very first client invoice. No subscriptions, lifetime v1.x updates, 14-day refund guarantee.
 
 - **Unwatermarked, Branded Client-Ready PDF Invoices** (native PDF 1.4 generator).
 - **Page 2 Sanitized AI Compute Audit Appendix**: Date, repo, model, token totals, USD cost & optional sanitized git commit titles — proving AI spend to clients without leaking raw code or prompts.
 - **One-Click Xero & QuickBooks Online Invoice CSV Exports**.
 - **Unlimited Multi-Client & Multi-Repo Profiles**.
+- **Agency Multi-Developer Rollup (`promptbill merge`)**: Merge multiple engineers' `promptbill scan --json` exports into one deduplicated client invoice (up to 25 machines with `PromptBill Agency`).
 
-Unlock Pro: **[Get PromptBill Pro ($19 one-time)](https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A)**
+Unlock Pro or Agency:
+- **[Get PromptBill Pro — $19 one-time (Solo, up to 3 machines)](https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A)**
+- **[Get PromptBill Agency — $49 one-time (Team, up to 25 machines)](https://buy.polar.sh/polar_cl_lajb5iAwoAUYcQRH7uULbztm29fBT2aDGYadh1HmFAn)**
 
 ```bash
-promptbill activate PBILL-XXXX-XXXX-XXXX
+promptbill activate PBILL-XXXX-XXXX-XXXX   # or PBAGY-XXXX-XXXX-XXXX for Agency
+```
+
+### VS Code / Cursor / Windsurf / VSCodium Extension
+Download the prebuilt zero-dependency `.vsix` (47 KB) from [GitHub Releases](https://github.com/danielneuron/promptbill/releases/latest) to see live 30-day AI spend per workspace repo in your status bar & sidebar:
+```bash
+code --install-extension promptbill-1.3.0.vsix   # or cursor --install-extension ...
 ```
 
 ---

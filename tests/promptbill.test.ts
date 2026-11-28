@@ -14,6 +14,7 @@ import {
   exportXeroInvoiceCsv,
   generateInvoicePdf,
   getLocalLicenseState,
+  mergeScanResults,
   parseClaudeJsonlContent,
   parseClineUiMessagesContent,
   parseCodexJsonlContent,
@@ -433,4 +434,18 @@ test("Local Web UI server serves HTML, demo scan JSON, PDF invoice & Pro gating"
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+});
+
+test("mergeScanResults combines multi-developer scans and deduplicates overlapping record IDs", () => {
+  const demoScan = scanUsage({ demo: true });
+  const halfA = { ...demoScan, records: demoScan.records.slice(0, 12) };
+  const halfB = { ...demoScan, records: demoScan.records.slice(8) }; // 4 overlapping records
+  const merged = mergeScanResults([halfA, halfB]);
+  assert.equal(merged.records.length, demoScan.records.length);
+  assert.equal(merged.totalCostUsd, demoScan.totalCostUsd);
+  assert.equal(merged.repos.length, demoScan.repos.length);
+
+  const filtered = mergeScanResults([halfA, halfB], { repoFilter: ["acme-payments-api"] });
+  assert.equal(filtered.repos.length, 1);
+  assert.equal(filtered.repos[0].repoName, "acme-payments-api");
 });

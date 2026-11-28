@@ -23,7 +23,7 @@
     "name": "PromptBill",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows",
-    "softwareVersion": "1.2.0",
+    "softwareVersion": "1.3.0",
     "url": "https://danielneuron.github.io/promptbill/",
     "downloadUrl": "https://github.com/danielneuron/promptbill",
     "license": "https://opensource.org/licenses/MIT",
@@ -37,10 +37,17 @@
       },
       {
         "@type": "Offer",
-        "name": "PromptBill Pro (One-Time License)",
+        "name": "PromptBill Pro (Solo One-Time License)",
         "price": "19",
         "priceCurrency": "USD",
         "url": "https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A"
+      },
+      {
+        "@type": "Offer",
+        "name": "PromptBill Agency (Team One-Time License, up to 25 machines)",
+        "price": "49",
+        "priceCurrency": "USD",
+        "url": "https://buy.polar.sh/polar_cl_lajb5iAwoAUYcQRH7uULbztm29fBT2aDGYadh1HmFAn"
       }
     ]
   }
@@ -181,10 +188,11 @@
     .inv-total { display: flex; justify-content: space-between; padding-top: 12px; font-size: 1.2rem; font-weight: 800; color: var(--brand); }
     .inv-foot { margin: 16px 0 0; font-size: 0.84rem; color: var(--muted); }
 
-    .pricing { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    @media (max-width: 760px) { .pricing { grid-template-columns: 1fr; } }
-    .price-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 26px; display: flex; flex-direction: column; }
+    .pricing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 900px) { .pricing { grid-template-columns: 1fr; } }
+    .price-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; }
     .price-card.featured { border: 2px solid var(--brand); }
+    .tier-badge { align-self: flex-start; margin-bottom: 6px; }
     .price-tag { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0; }
     .price-unit { font-size: 0.95rem; font-weight: 500; color: var(--muted); }
     .price-desc { color: var(--muted); margin: 0; }
@@ -220,7 +228,7 @@
 
     <main>
       <div class="hero">
-        <span class="pill">v1.2 • 100% Local-First • Zero Telemetry • Open-Core MIT</span>
+        <span class="pill">v1.3 • 100% Local-First • Zero Telemetry • Open-Core MIT</span>
         <h1>Stop eating your AI coding bill on client projects.</h1>
         <p>PromptBill scans local Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and Cursor/API logs, maps every token to its Git repository, and generates client-ready PDF &amp; Xero/QuickBooks invoices in 10 seconds.</p>
         <div class="cta-row">
@@ -303,15 +311,16 @@
               <li>Claude Code, Codex CLI, Gemini CLI, Cline &amp; Roo Code parsers</li>
               <li>Anthropic, OpenAI, OpenRouter &amp; Cursor CSV import</li>
               <li>Automatic Git repository cost attribution</li>
-              <li>Interactive local Web UI + terminal table + repo CSV</li>
-              <li>Watermarked PDF invoice preview</li>
+              <li>Interactive local Web UI + VS Code / Cursor extension</li>
+              <li>Watermarked PDF preview + standard repo CSV</li>
             </ul>
             <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">Use Free via GitHub / npx</a>
           </div>
           <div class="price-card featured">
+            <span class="pill tier-badge">Most Popular • Solo</span>
             <h3>PromptBill Pro</h3>
             <div class="price-tag">$19 <span class="price-unit">one-time</span></div>
-            <p class="price-desc">Pays for itself on the very first client invoice. Lifetime updates, up to 3 machines.</p>
+            <p class="price-desc">Pays for itself on your very first client invoice. Lifetime v1.x updates, up to 3 machines.</p>
             <ul class="checks">
               <li>Unwatermarked, branded Client-Ready PDF invoices</li>
               <li>Sanitized Page 2 AI Audit Appendix with git commit hints</li>
@@ -320,6 +329,20 @@
               <li>Instant Polar.sh license key — 14-day no-questions refund</li>
             </ul>
             <a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="cardCheckout" target="_blank" rel="noopener">Buy PromptBill Pro ($19)</a>
+          </div>
+          <div class="price-card">
+            <span class="pill tier-badge">Dev Shops • Agencies</span>
+            <h3>PromptBill Agency</h3>
+            <div class="price-tag">$49 <span class="price-unit">one-time</span></div>
+            <p class="price-desc">For multi-engineer teams billing AI compute across shared client repos. Up to 25 machines.</p>
+            <ul class="checks">
+              <li>Everything in PromptBill Pro for up to 25 team machines</li>
+              <li>Multi-developer scan rollup (<code>promptbill merge</code>)</li>
+              <li>Consolidated team client PDF &amp; Xero/QuickBooks exports</li>
+              <li>Deduplicated per-repo spend across all engineers</li>
+              <li>Instant Polar.sh team key (<code>PBAGY-</code>) — 14-day refund</li>
+            </ul>
+            <a class="btn" href="https://buy.polar.sh/polar_cl_lajb5iAwoAUYcQRH7uULbztm29fBT2aDGYadh1HmFAn" id="agencyCheckout" target="_blank" rel="noopener">Buy Agency Team ($49)</a>
           </div>
         </div>
       </section>

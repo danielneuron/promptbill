@@ -189,3 +189,48 @@ export function scanUsage(options: ScanOptions = {}): ScanResult {
     warnings,
   });
 }
+
+/**
+ * Merges multiple developer `ScanResult` JSON exports into one deduplicated
+ * team rollup for consolidated agency client invoicing.
+ */
+export function mergeScanResults(
+  scans: ScanResult[],
+  options?: { fromDate?: string; toDate?: string; repoFilter?: string[] },
+): ScanResult {
+  const dedup = new Map<string, UsageRecord>();
+  const warnings: string[] = [];
+  let anyDemo = false;
+
+  for (const s of scans) {
+    if (!s || !Array.isArray(s.records)) continue;
+    if (s.isDemo) anyDemo = true;
+    for (const rec of s.records) {
+      if (!rec?.id) continue;
+      dedup.set(rec.id, rec);
+    }
+    if (Array.isArray(s.warnings)) {
+      for (const w of s.warnings) {
+        if (!warnings.includes(w)) warnings.push(w);
+      }
+    }
+  }
+
+  const repoFilterSet = options?.repoFilter?.length
+    ? new Set(options.repoFilter.map((r) => r.trim().toLowerCase()).filter(Boolean))
+    : null;
+
+  const filtered = Array.from(dedup.values()).filter((rec) => {
+    if (options?.fromDate && rec.date < options.fromDate) return false;
+    if (options?.toDate && rec.date > options.toDate) return false;
+    if (repoFilterSet && !repoFilterSet.has(rec.repoName.toLowerCase())) return false;
+    return true;
+  });
+
+  return aggregateRecords(filtered, {
+    isDemo: anyDemo,
+    fromDate: options?.fromDate,
+    toDate: options?.toDate,
+    warnings,
+  });
+}
