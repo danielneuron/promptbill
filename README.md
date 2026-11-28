@@ -3,6 +3,7 @@
 [![CI](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml/badge.svg)](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Live Preview](https://img.shields.io/badge/Live%20Calculator-GitHub%20Pages-175cd3)](https://danielneuron.github.io/promptbill/)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-v1.5.0-0f766e)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.danielneuron%2Fpromptbill/versions)
 [![PromptBill MCP server on Glama](https://glama.ai/mcp/servers/danielneuron/promptbill/badges/score.svg)](https://glama.ai/mcp/servers/danielneuron/promptbill)
 
 **Stop eating your AI coding bill on client projects.**
@@ -63,7 +64,7 @@ promptbill activate PBILL-XXXX-XXXX-XXXX   # or PBAGY-XXXX-XXXX-XXXX for Agency
 ### VS Code / Cursor / Windsurf / VSCodium Extension
 Download the prebuilt zero-dependency `.vsix` (47 KB) from [GitHub Releases](https://github.com/danielneuron/promptbill/releases/latest) to see live 30-day AI spend per workspace repo in your status bar & sidebar:
 ```bash
-code --install-extension promptbill-1.4.0.vsix   # or cursor --install-extension ...
+code --install-extension promptbill-1.5.0.vsix   # or cursor --install-extension ...
 ```
 
 ---
@@ -73,7 +74,13 @@ code --install-extension promptbill-1.4.0.vsix   # or cursor --install-extension
 Run PromptBill as a **zero-dependency local stdio MCP server** so you can ask your coding agent directly:
 > *"How much AI compute did we spend on `acme-payments-api` this month? Export a client PDF invoice with 15% markup and 10% GST."*
 
-Add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, or `claude_desktop_config.json`):
+Add in one command for **Claude Code**:
+
+```bash
+claude mcp add promptbill -- npx -y github:danielneuron/promptbill mcp
+```
+
+Or add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, Cline/Roo Code MCP, or `claude_desktop_config.json`), or run via our Official MCP Registry OCI image (`ghcr.io/danielneuron/promptbill:1.5.0`):
 
 ```json
 {
@@ -86,11 +93,12 @@ Add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP setting
 }
 ```
 
-**Exposed MCP Tools:**
+**Exposed MCP Tools (4) & Guided Prompts (2):**
 - `promptbill_scan_usage` — Scan local Claude Code, Codex CLI, Gemini CLI, Cline, Roo Code & imported CSVs grouped by Git repo.
 - `promptbill_repo_spend` — Detailed spend, models & pass-through billing estimate for a specific Git repository.
 - `promptbill_generate_invoice_pdf` — Generate a native PDF 1.4 client invoice on disk (with optional labor, markup %, GST/VAT & Pro audit appendix).
 - `promptbill_export_csv` — Export Repo Summary CSV (Free) or Xero / QuickBooks Online invoice CSV (Pro/Agency).
+- Guided Prompts: `monthly-client-invoice`, `repo-cost-audit`.
 
 ---
 
