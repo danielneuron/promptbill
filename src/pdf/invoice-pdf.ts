@@ -193,7 +193,7 @@ export function generateInvoicePdf(doc: InvoiceDocument): Buffer {
   p1.fillRect(MARGIN_X, y - 6, rightX - MARGIN_X, 22, 0.95, 0.96, 0.98);
   p1.text("DESCRIPTION", MARGIN_X + 8, y + 2, { size: 8.5, bold: true, color: [0.25, 0.3, 0.38] });
   p1.text("QTY / USAGE", rightX - 115, y + 2, { size: 8.5, bold: true, color: [0.25, 0.3, 0.38], align: "right" });
-  p1.text("AMOUNT", rightX - 8, y + 2, { size: 8.5, bold: true, color: [0.25, 0.3, 0.38], align: "right" });
+  p1.text("AMOUNT", rightX - 12, y + 2, { size: 8.5, bold: true, color: [0.25, 0.3, 0.38], align: "right" });
   y -= 24;
 
   // Line items
@@ -221,9 +221,10 @@ export function generateInvoicePdf(doc: InvoiceDocument): Buffer {
   if (doc.taxPercent > 0) {
     p1.text(`${doc.taxLabel} (${doc.taxPercent}%)`, sumLabelX, y, { size: 9.5, color: [0.35, 0.4, 0.48] });
     p1.text(fmtMoney(doc.taxAmount, doc.currency), rightX - 8, y, { size: 9.5, align: "right" });
-    y -= 16;
+    y -= 18;
   }
 
+  y -= 10;
   p1.fillRect(sumLabelX - 8, y - 7, rightX - sumLabelX + 8, 24, 0.93, 0.96, 1.0);
   p1.text(`TOTAL (${doc.currency})`, sumLabelX, y + 1, { size: 11, bold: true, color: [0.09, 0.36, 0.76] });
   p1.text(fmtMoney(doc.total, doc.currency), rightX - 8, y + 1, {

@@ -201,6 +201,13 @@
     ul.checks li::before { content: "✓ "; color: var(--ok); font-weight: 800; }
 
     .faq-list { display: grid; gap: 10px; }
+    .bundle-box {
+      margin-top: 20px; background: var(--surface-alt); border: 2px solid var(--brand);
+      border-radius: 14px; padding: 20px 24px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .bundle-copy h3 { margin: 0 0 4px; font-size: 1.15rem; }
+    .bundle-copy p { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 640px; }
     details.faq-item {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
     }
@@ -233,7 +240,8 @@
         <p>PromptBill scans local Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and Cursor/API logs, maps every token to its Git repository, and generates client-ready PDF &amp; Xero/QuickBooks invoices in 10 seconds.</p>
         <div class="cta-row">
           <a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="heroCheckout" target="_blank" rel="noopener">Unlock PromptBill Pro — $19 one-time</a>
-          <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">View Free OSS on GitHub</a>
+          <a class="btn" href="./sample-invoice-pro.pdf" target="_blank" rel="noopener">View Real Sample Pro PDF</a>
+          <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">GitHub (MIT)</a>
         </div>
         <div class="code-bar">
           <code id="installCmd">npx github:danielneuron/promptbill ui --demo</code>
@@ -344,6 +352,13 @@
             </ul>
             <a class="btn" href="https://buy.polar.sh/polar_cl_lajb5iAwoAUYcQRH7uULbztm29fBT2aDGYadh1HmFAn" id="agencyCheckout" target="_blank" rel="noopener">Buy Agency Team ($49)</a>
           </div>
+        </div>
+        <div class="bundle-box">
+          <div class="bundle-copy">
+            <h3>Best Value: Dev CLI &amp; MCP Pro Bundle — $39 one-time (Save $9)</h3>
+            <p>Get <strong>PromptBill Pro ($19)</strong> + <strong>AuditDeck Pro ($29)</strong> together in one lifetime bundle (up to 3 machines each) — client AI compute invoices + white-label codebase handover audit PDFs.</p>
+          </div>
+          <a class="btn primary" href="https://buy.polar.sh/polar_cl_UVB0LzPKWpKwgE16tHFYvTlwOpsRzQN6IyYGT4Y87zn" target="_blank" rel="noopener">Get Both Pro Tools — $39</a>
         </div>
       </section>
 

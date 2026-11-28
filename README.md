@@ -51,8 +51,9 @@ npx github:danielneuron/promptbill ui
 - **Unlimited Multi-Client & Multi-Repo Profiles**.
 - **Agency Multi-Developer Rollup (`promptbill merge`)**: Merge multiple engineers' `promptbill scan --json` exports into one deduplicated client invoice (up to 25 machines with `PromptBill Agency`).
 
-Unlock Pro or Agency:
+Unlock Pro, Agency, or the Best-Value Bundle ([preview a real 2-page Sample Pro PDF](https://danielneuron.github.io/promptbill/sample-invoice-pro.pdf)):
 - **[Get PromptBill Pro — $19 one-time (Solo, up to 3 machines)](https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A)**
+- **[Get Dev CLI & MCP Pro Bundle — $39 one-time (Save $9: PromptBill Pro + AuditDeck Pro)](https://buy.polar.sh/polar_cl_UVB0LzPKWpKwgE16tHFYvTlwOpsRzQN6IyYGT4Y87zn)**
 - **[Get PromptBill Agency — $49 one-time (Team, up to 25 machines)](https://buy.polar.sh/polar_cl_lajb5iAwoAUYcQRH7uULbztm29fBT2aDGYadh1HmFAn)**
 
 ```bash
