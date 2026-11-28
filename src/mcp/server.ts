@@ -14,7 +14,31 @@ import { scanUsage } from "../scanner/scan.js";
 import { loadSellerProfile } from "../storage/profiles.js";
 
 const SERVER_NAME = "promptbill";
-const SERVER_VERSION = "1.4.0";
+const SERVER_VERSION = "1.5.0";
+const SERVER_INSTRUCTIONS =
+  "PromptBill is a 100% local-first AI coding cost attribution and client invoice server. Call promptbill_scan_usage first to discover repositories and spend across local Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and imported CSV logs, use promptbill_repo_spend to estimate pass-through billing for a specific repository, then call promptbill_generate_invoice_pdf or promptbill_export_csv to produce client-ready PDF or accounting files locally.";
+
+export const MCP_PROMPTS = [
+  {
+    name: "monthly-client-invoice",
+    description:
+      "Scan local AI coding logs for a client's repositories over the past 30 days and generate an itemized pass-through PDF invoice.",
+    arguments: [
+      { name: "clientName", description: "Client or company name to bill", required: true },
+      { name: "repos", description: "Comma-separated Git repository names (optional)", required: false },
+      { name: "markupPercent", description: "Pass-through handling markup % (default 15)", required: false },
+      { name: "taxPercent", description: "GST/VAT tax % (default 10)", required: false },
+    ],
+  },
+  {
+    name: "repo-cost-audit",
+    description:
+      "Analyze local AI coding spend across all repositories and models to identify highest-cost repos and unbilled client compute.",
+    arguments: [
+      { name: "days", description: "Lookback window in days (default 30)", required: false },
+    ],
+  },
+] as const;
 
 interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -33,8 +57,16 @@ interface JsonRpcResponse {
 export const MCP_TOOLS = [
   {
     name: "promptbill_scan_usage",
+    title: "Scan Local AI Coding Usage",
     description:
       "Scan local AI coding logs (Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and imported CSVs) and return per-Git-repository token counts, sessions, models, and USD cost breakdown. 100% local-first.",
+    annotations: {
+      title: "Scan Local AI Coding Usage",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -64,8 +96,16 @@ export const MCP_TOOLS = [
   },
   {
     name: "promptbill_repo_spend",
+    title: "Get Repository AI Spend & Pass-Through Estimate",
     description:
       "Get detailed AI coding spend, token usage, providers, models, and estimated pass-through billing total for a specific Git repository.",
+    annotations: {
+      title: "Get Repository AI Spend",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       required: ["repo"],
@@ -83,8 +123,16 @@ export const MCP_TOOLS = [
   },
   {
     name: "promptbill_generate_invoice_pdf",
+    title: "Generate Client Invoice PDF",
     description:
       "Generate a native PDF 1.4 client pass-through invoice combining local AI coding spend per Git repo with optional engineering labor, markup %, and GST/VAT. Writes the PDF locally on disk.",
+    annotations: {
+      title: "Generate Client Invoice PDF",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       required: ["clientName"],
@@ -121,8 +169,16 @@ export const MCP_TOOLS = [
   },
   {
     name: "promptbill_export_csv",
+    title: "Export Repo / Xero / QuickBooks CSV",
     description:
       "Export local AI coding usage as a standard Repo Summary CSV (Free) or as a ready-to-import Xero or QuickBooks Online invoice CSV (Pro/Agency).",
+    annotations: {
+      title: "Export Accounting CSV",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -176,8 +232,9 @@ export function handleMcpRequest(req: JsonRpcRequest): JsonRpcResponse | null {
       id,
       result: {
         protocolVersion: clientVersion,
-        capabilities: { tools: {} },
+        capabilities: { tools: {}, prompts: {} },
         serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
+        instructions: SERVER_INSTRUCTIONS,
       },
     };
   }
@@ -188,6 +245,57 @@ export function handleMcpRequest(req: JsonRpcRequest): JsonRpcResponse | null {
 
   if (req.method === "tools/list") {
     return { jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } };
+  }
+
+  if (req.method === "prompts/list") {
+    return { jsonrpc: "2.0", id, result: { prompts: MCP_PROMPTS } };
+  }
+
+  if (req.method === "prompts/get") {
+    const pName = String(req.params?.name || "");
+    const pArgs = (req.params?.arguments as Record<string, string> | undefined) ?? {};
+    if (pName === "monthly-client-invoice") {
+      const client = pArgs.clientName || "Client";
+      const repos = pArgs.repos ? ` focusing on repositories: ${pArgs.repos}` : "";
+      const markup = pArgs.markupPercent || "15";
+      const tax = pArgs.taxPercent || "10";
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          description: "Guided workflow to generate a monthly AI compute pass-through invoice PDF.",
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `Use promptbill_scan_usage (days: 30) to find local AI coding spend${repos}, summarize per-repo costs for ${client}, and call promptbill_generate_invoice_pdf with clientName="${client}", markupPercent=${markup}, taxPercent=${tax}, and includeAuditAppendix=true.`,
+              },
+            },
+          ],
+        },
+      };
+    }
+    if (pName === "repo-cost-audit") {
+      const days = pArgs.days || "30";
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          description: "Audit local AI coding spend across repositories and models.",
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: `Call promptbill_scan_usage with days=${days} and break down total USD spend, token volume, and dominant models per Git repository, highlighting unbilled client repositories.`,
+              },
+            },
+          ],
+        },
+      };
+    }
+    return { jsonrpc: "2.0", id, error: { code: -32602, message: `Unknown prompt: ${pName}` } };
   }
 
   if (req.method === "tools/call") {

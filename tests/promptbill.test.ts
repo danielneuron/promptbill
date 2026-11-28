@@ -461,6 +461,17 @@ test("MCP JSON-RPC server initializes, lists 4 tools, scans demo usage & writes 
     });
     assert.ok(init?.result);
     assert.equal((init.result as { protocolVersion: string }).protocolVersion, "2025-03-26");
+    assert.ok(typeof (init.result as { instructions?: string }).instructions === "string");
+
+    const prompts = handleMcpRequest({ jsonrpc: "2.0", id: 10, method: "prompts/list" });
+    assert.equal((prompts?.result as { prompts: unknown[] }).prompts.length, 2);
+    const promptGet = handleMcpRequest({
+      jsonrpc: "2.0",
+      id: 11,
+      method: "prompts/get",
+      params: { name: "monthly-client-invoice", arguments: { clientName: "Acme" } },
+    });
+    assert.ok((promptGet?.result as { messages: unknown[] }).messages.length >= 1);
 
     // Notification returns null
     const notif = handleMcpRequest({ jsonrpc: "2.0", method: "notifications/initialized" });
