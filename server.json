@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.danielneuron/promptbill",
+  "title": "PromptBill",
+  "description": "Local-first AI coding cost attribution per Git repo & client PDF/Xero/QuickBooks invoice MCP server.",
+  "websiteUrl": "https://danielneuron.github.io/promptbill/",
+  "repository": {
+    "url": "https://github.com/danielneuron/promptbill",
+    "source": "github"
+  },
+  "version": "1.4.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/danielneuron/promptbill:1.4.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
