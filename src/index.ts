@@ -14,3 +14,4 @@ export * from "./export/accounting.js";
 export * from "./license/polar.js";
 export * from "./storage/profiles.js";
 export * from "./ui/server.js";
+export * from "./mcp/server.js";

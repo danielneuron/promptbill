@@ -61,8 +61,34 @@ promptbill activate PBILL-XXXX-XXXX-XXXX   # or PBAGY-XXXX-XXXX-XXXX for Agency
 ### VS Code / Cursor / Windsurf / VSCodium Extension
 Download the prebuilt zero-dependency `.vsix` (47 KB) from [GitHub Releases](https://github.com/danielneuron/promptbill/releases/latest) to see live 30-day AI spend per workspace repo in your status bar & sidebar:
 ```bash
-code --install-extension promptbill-1.3.0.vsix   # or cursor --install-extension ...
+code --install-extension promptbill-1.4.0.vsix   # or cursor --install-extension ...
 ```
+
+---
+
+## MCP Server (Claude Code, Cursor, Windsurf, Cline & Claude Desktop)
+
+Run PromptBill as a **zero-dependency local stdio MCP server** so you can ask your coding agent directly:
+> *"How much AI compute did we spend on `acme-payments-api` this month? Export a client PDF invoice with 15% markup and 10% GST."*
+
+Add to your MCP client config (`~/.claude.json`, `.mcp.json`, Cursor MCP settings, or `claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "promptbill": {
+      "command": "npx",
+      "args": ["-y", "github:danielneuron/promptbill", "mcp"]
+    }
+  }
+}
+```
+
+**Exposed MCP Tools:**
+- `promptbill_scan_usage` — Scan local Claude Code, Codex CLI, Gemini CLI, Cline, Roo Code & imported CSVs grouped by Git repo.
+- `promptbill_repo_spend` — Detailed spend, models & pass-through billing estimate for a specific Git repository.
+- `promptbill_generate_invoice_pdf` — Generate a native PDF 1.4 client invoice on disk (with optional labor, markup %, GST/VAT & Pro audit appendix).
+- `promptbill_export_csv` — Export Repo Summary CSV (Free) or Xero / QuickBooks Online invoice CSV (Pro/Agency).
 
 ---
 

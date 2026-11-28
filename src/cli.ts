@@ -26,6 +26,7 @@ import {
   saveSellerProfile,
 } from "./storage/profiles.js";
 import { startUiServer } from "./ui/server.js";
+import { startMcpStdioServer } from "./mcp/server.js";
 
 interface ParsedArgs {
   command: string;
@@ -88,12 +89,13 @@ function padLeft(s: string, len: number): string {
 
 function printHelp(): void {
   const { checkoutUrl, agencyCheckoutUrl } = getPolarConfig();
-  console.log(`PromptBill v1.3.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
+  console.log(`PromptBill v1.4.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
 
 Usage:
   promptbill scan [--days 30] [--repo <name>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json] [--demo]
   promptbill merge <scan1.json> <scan2.json> [...] [--out merged.json] [--repos "r1,r2"]
   promptbill ui [--port 4319] [--demo]
+  promptbill mcp
   promptbill invoice --client "<name>" [--from-scan merged.json] [--repos "r1,r2"] [--hours 10 --rate 125]
                      [--markup 15] [--tax 10] [--currency USD|AUD|EUR|GBP] [--fx 1.0] [--audit] [--out invoice.pdf] [--demo]
   promptbill export --format csv|xero|quickbooks|json [--from-scan merged.json] [--client "<name>"] [--repos "r1,r2"] [--out file] [--demo]
@@ -112,7 +114,7 @@ Agency Team ($49 one-time, 25 machines + team rollup): ${agencyCheckoutUrl}`);
 async function main(): Promise<void> {
   const { command, positionals, flags } = parseArgv(process.argv.slice(2));
   if (flags.version) {
-    console.log("promptbill 1.3.0");
+    console.log("promptbill 1.4.0");
     return;
   }
   if (flags.help || command === "help") {
@@ -173,6 +175,11 @@ async function main(): Promise<void> {
     const { url } = await startUiServer({ port, demo });
     console.log(`PromptBill Studio running at ${url}${demo ? " (demo mode)" : ""}`);
     console.log("Press Ctrl+C to stop.");
+    return;
+  }
+
+  if (command === "mcp") {
+    startMcpStdioServer();
     return;
   }
 

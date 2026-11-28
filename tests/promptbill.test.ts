@@ -14,6 +14,7 @@ import {
   exportXeroInvoiceCsv,
   generateInvoicePdf,
   getLocalLicenseState,
+  handleMcpRequest,
   mergeScanResults,
   parseClaudeJsonlContent,
   parseClineUiMessagesContent,
@@ -448,4 +449,69 @@ test("mergeScanResults combines multi-developer scans and deduplicates overlappi
   const filtered = mergeScanResults([halfA, halfB], { repoFilter: ["acme-payments-api"] });
   assert.equal(filtered.repos.length, 1);
   assert.equal(filtered.repos[0].repoName, "acme-payments-api");
+});
+
+test("MCP JSON-RPC server initializes, lists 4 tools, scans demo usage & writes PDF invoice", async () => {
+  await withTempHome((tmpDir) => {
+    const init = handleMcpRequest({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-03-26" },
+    });
+    assert.ok(init?.result);
+    assert.equal((init.result as { protocolVersion: string }).protocolVersion, "2025-03-26");
+
+    // Notification returns null
+    const notif = handleMcpRequest({ jsonrpc: "2.0", method: "notifications/initialized" });
+    assert.equal(notif, null);
+
+    const listed = handleMcpRequest({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    const tools = (listed?.result as { tools: Array<{ name: string }> }).tools;
+    assert.equal(tools.length, 4);
+
+    const scanRes = handleMcpRequest({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "promptbill_scan_usage", arguments: { demo: true } },
+    });
+    const scanText = (scanRes?.result as { content: Array<{ text: string }> }).content[0].text;
+    const scanObj = JSON.parse(scanText) as { totalCostUsd: number; repos: unknown[] };
+    assert.ok(scanObj.totalCostUsd > 0);
+    assert.ok(scanObj.repos.length >= 3);
+
+    const pdfPath = path.join(tmpDir, "mcp-invoice.pdf");
+    const pdfRes = handleMcpRequest({
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: {
+        name: "promptbill_generate_invoice_pdf",
+        arguments: {
+          clientName: "Acme FinTech Pty Ltd",
+          repos: ["acme-payments-api"],
+          markupPercent: 15,
+          taxPercent: 10,
+          outPath: pdfPath,
+          demo: true,
+        },
+      },
+    });
+    const pdfMeta = JSON.parse(
+      (pdfRes?.result as { content: Array<{ text: string }> }).content[0].text,
+    ) as { path: string; total: number };
+    assert.equal(pdfMeta.path, pdfPath);
+    assert.ok(pdfMeta.total > 0);
+    assert.ok(fs.readFileSync(pdfPath).toString("latin1").startsWith("%PDF-1.4"));
+
+    // Xero CSV gated on Free tier via MCP
+    const xeroRes = handleMcpRequest({
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: { name: "promptbill_export_csv", arguments: { format: "xero", demo: true } },
+    });
+    assert.equal((xeroRes?.result as { isError?: boolean }).isError, true);
+  });
 });
