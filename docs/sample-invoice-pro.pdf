@@ -1,0 +1,146 @@
+%PDF-1.4
+%ÿÿÿÿ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 3942 >>
+stream
+q 0.09 0.36 0.76 rg 0.00 831.89 595.28 10.00 re f Q
+BT /F2 16 Tf 0.07 0.09 0.14 rg 1 0 0 1 48.00 789.89 Tm (DanielNeuron Engineering Pty Ltd) Tj ET
+BT /F1 9 Tf 0.35 0.4 0.48 rg 1 0 0 1 48.00 771.89 Tm (billing@studio.example) Tj ET
+BT /F1 9 Tf 0.35 0.4 0.48 rg 1 0 0 1 48.00 758.89 Tm (Tax ID / ABN: ABN 51 824 753 556) Tj ET
+BT /F2 22 Tf 0.09 0.36 0.76 rg 1 0 0 1 461.04 789.89 Tm (INVOICE) Tj ET
+BT /F2 9.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 430.24 769.89 Tm (Invoice #: PB-2026-042) Tj ET
+BT /F1 9 Tf 0.35 0.4 0.48 rg 1 0 0 1 463.04 755.89 Tm (Issued: 2026-11-28) Tj ET
+BT /F1 9 Tf 0.35 0.4 0.48 rg 1 0 0 1 477.08 742.89 Tm (Due: 2026-12-12) Tj ET
+BT /F1 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 405.84 729.89 Tm (Period: 2026-11-10 to 2026-11-26) Tj ET
+q 0.75 w 0.85 0.87 0.9 RG 48.00 709.89 m 547.28 709.89 l S Q
+BT /F2 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 48.00 687.89 Tm (BILL TO) Tj ET
+BT /F2 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 499.68 687.89 Tm (AMOUNT DUE) Tj ET
+BT /F2 12 Tf 0.1 0.12 0.16 rg 1 0 0 1 48.00 671.89 Tm (Acme FinTech Pty Ltd) Tj ET
+BT /F2 16 Tf 0.09 0.36 0.76 rg 1 0 0 1 475.60 669.89 Tm ($3017.74) Tj ET
+BT /F1 9.5 Tf 0.25 0.3 0.38 rg 1 0 0 1 48.00 656.89 Tm (Attn: Elena Vance) Tj ET
+BT /F1 9 Tf 0.35 0.4 0.48 rg 1 0 0 1 48.00 643.89 Tm (ap@acmefintech.example) Tj ET
+q 0.95 0.96 0.98 rg 48.00 606.89 499.28 22.00 re f Q
+BT /F2 8.5 Tf 0.25 0.3 0.38 rg 1 0 0 1 56.00 614.89 Tm (DESCRIPTION) Tj ET
+BT /F2 8.5 Tf 0.25 0.3 0.38 rg 1 0 0 1 379.92 614.89 Tm (QTY / USAGE) Tj ET
+BT /F2 8.5 Tf 0.25 0.3 0.38 rg 1 0 0 1 506.72 614.89 Tm (AMOUNT) Tj ET
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 56.00 588.89 Tm (Software Engineering & Architecture) Tj ET
+BT /F1 9 Tf 0.3 0.35 0.42 rg 1 0 0 1 404.20 588.89 Tm (20 hrs) Tj ET
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 494.48 588.89 Tm ($2700.00) Tj ET
+BT /F1 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 56.00 575.89 Tm (Engineering delivery \(20 hrs @ USD 135.00/hr\)) Tj ET
+q 0.5 w 0.92 0.93 0.95 RG 48.00 566.89 m 547.28 566.89 l S Q
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 56.00 551.89 Tm (AI Compute Pass-Through - acme-payments-api) Tj ET
+BT /F1 9 Tf 0.3 0.35 0.42 rg 1 0 0 1 385.48 551.89 Tm (18.23M tok) Tj ET
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 505.68 551.89 Tm ($26.22) Tj ET
+BT /F1 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 56.00 538.89 Tm (4 sessions | 18.23M tok | Models: claude-opus-4-6, claude-sonnet-4-6) Tj ET
+q 0.5 w 0.92 0.93 0.95 RG 48.00 529.89 m 547.28 529.89 l S Q
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 56.00 514.89 Tm (AI Compute Pass-Through - acme-web-portal) Tj ET
+BT /F1 9 Tf 0.3 0.35 0.42 rg 1 0 0 1 390.16 514.89 Tm (9.39M tok) Tj ET
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 505.68 514.89 Tm ($11.52) Tj ET
+BT /F1 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 56.00 501.89 Tm (3 sessions | 9.39M tok | Models: claude-sonnet-4-6, gpt-5.2-codex, gpt-5.3-codex) Tj ET
+q 0.5 w 0.92 0.93 0.95 RG 48.00 492.89 m 547.28 492.89 l S Q
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 56.00 477.89 Tm (AI Tooling & Infrastructure Overhead \(15%\)) Tj ET
+BT /F1 9 Tf 0.3 0.35 0.42 rg 1 0 0 1 418.24 477.89 Tm (15%) Tj ET
+BT /F2 10 Tf 0.1 0.12 0.16 rg 1 0 0 1 511.28 477.89 Tm ($5.66) Tj ET
+BT /F1 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 56.00 464.89 Tm (Pass-through handling on USD 37.74 AI compute) Tj ET
+q 0.5 w 0.92 0.93 0.95 RG 48.00 455.89 m 547.28 455.89 l S Q
+BT /F1 9.5 Tf 0.35 0.4 0.48 rg 1 0 0 1 382.28 432.89 Tm (Subtotal) Tj ET
+BT /F1 9.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 499.76 432.89 Tm ($2743.40) Tj ET
+BT /F1 9.5 Tf 0.35 0.4 0.48 rg 1 0 0 1 382.28 416.89 Tm (Tax / GST \(10%\)) Tj ET
+BT /F1 9.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 504.70 416.89 Tm ($274.34) Tj ET
+q 0.93 0.96 1 rg 374.28 381.89 173.00 24.00 re f Q
+BT /F2 11 Tf 0.09 0.36 0.76 rg 1 0 0 1 382.28 389.89 Tm (TOTAL \(USD\)) Tj ET
+BT /F2 11 Tf 0.09 0.36 0.76 rg 1 0 0 1 490.00 389.89 Tm ($3017.74) Tj ET
+BT /F2 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 48.00 352.89 Tm (PAYMENT DETAILS) Tj ET
+BT /F1 9 Tf 0.22 0.27 0.34 rg 1 0 0 1 48.00 338.89 Tm (Wise / Bank Transfer \(Net 14\)) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3791 >>
+stream
+q 0.09 0.36 0.76 rg 0.00 831.89 595.28 10.00 re f Q
+BT /F2 14 Tf 0.07 0.09 0.14 rg 1 0 0 1 48.00 793.89 Tm (AI COMPUTE AUDIT APPENDIX \(SANITIZED\)) Tj ET
+BT /F1 8.5 Tf 0.42 0.47 0.54 rg 1 0 0 1 48.00 776.89 Tm (Invoice #PB-2026-042 | No source code or prompts included | Period: 2026-11-10 to 2026-11-26) Tj ET
+q 0.95 0.96 0.98 rg 48.00 744.89 499.28 20.00 re f Q
+BT /F2 8 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 751.89 Tm (DATE) Tj ET
+BT /F2 8 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 751.89 Tm (REPOSITORY) Tj ET
+BT /F2 8 Tf 0.1 0.12 0.16 rg 1 0 0 1 263.00 751.89 Tm (MODEL) Tj ET
+BT /F2 8 Tf 0.1 0.12 0.16 rg 1 0 0 1 445.40 751.89 Tm (TOKENS) Tj ET
+BT /F2 8 Tf 0.1 0.12 0.16 rg 1 0 0 1 527.84 751.89 Tm (USD) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 727.89 Tm (2026-11-10) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 727.89 Tm (acme-payments-api) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 727.89 Tm (claude-sonnet-4-6) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 727.89 Tm (5,418,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 727.89 Tm ($6.84) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 718.89 m 547.28 718.89 l S Q
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 708.89 Tm (2026-11-12) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 708.89 Tm (acme-payments-api) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 708.89 Tm (claude-opus-4-6) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 708.89 Tm (3,886,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 708.89 Tm ($7.91) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 699.89 m 547.28 699.89 l S Q
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 689.89 Tm (2026-11-14) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 689.89 Tm (acme-web-portal) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 689.89 Tm (gpt-5.2-codex) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 689.89 Tm (2,555,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 689.89 Tm ($3.26) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 680.89 m 547.28 680.89 l S Q
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 670.89 Tm (2026-11-16) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 670.89 Tm (acme-web-portal) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 670.89 Tm (claude-sonnet-4-6) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 670.89 Tm (4,614,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 670.89 Tm ($5.76) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 661.89 m 547.28 661.89 l S Q
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 651.89 Tm (2026-11-22) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 651.89 Tm (acme-payments-api) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 651.89 Tm (claude-sonnet-4-6) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 651.89 Tm (2,808,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 651.89 Tm ($4.03) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 642.89 m 547.28 642.89 l S Q
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 632.89 Tm (2026-11-24) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 632.89 Tm (acme-payments-api) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 632.89 Tm (claude-sonnet-4-6) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 632.89 Tm (6,117,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 632.89 Tm ($7.44) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 623.89 m 547.28 623.89 l S Q
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 54.00 613.89 Tm (2026-11-26) Tj ET
+BT /F2 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 124.00 613.89 Tm (acme-web-portal) Tj ET
+BT /F1 8.5 Tf 0.3 0.35 0.42 rg 1 0 0 1 263.00 613.89 Tm (gpt-5.3-codex) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 432.50 613.89 Tm (2,222,000) Tj ET
+BT /F1 8.5 Tf 0.1 0.12 0.16 rg 1 0 0 1 519.18 613.89 Tm ($2.50) Tj ET
+q 0.4 w 0.93 0.94 0.96 RG 48.00 604.89 m 547.28 604.89 l S Q
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000468 00000 n 
+0000004462 00000 n 
+0000004604 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+8447
+%%EOF
