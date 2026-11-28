@@ -3,6 +3,7 @@
 [![CI](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml/badge.svg)](https://github.com/danielneuron/promptbill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Live Preview](https://img.shields.io/badge/Live%20Calculator-GitHub%20Pages-175cd3)](https://danielneuron.github.io/promptbill/)
+[![PromptBill MCP server on Glama](https://glama.ai/mcp/servers/danielneuron/promptbill/badges/score.svg)](https://glama.ai/mcp/servers/danielneuron/promptbill)
 
 **Stop eating your AI coding bill on client projects.**
 
