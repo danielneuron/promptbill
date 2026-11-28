@@ -123,6 +123,9 @@ promptbill export --format xero --client "Acme FinTech" --repos "acme-payments-a
 
 PromptBill reads local JSONL/CSV files strictly on your machine. The **only** outbound network request PromptBill ever makes is when you explicitly run `promptbill activate`, `promptbill status`, or `promptbill deactivate`, which communicates solely with Polar.sh's public Customer Portal License Key API (`/v1/customer-portal/license-keys/*`).
 
+## Related Open-Source Tools by DanielNeuron
+- **[AuditDeck](https://github.com/danielneuron/auditdeck)** — Local-first CLI & MCP server that audits any Git repository (secrets, lockfiles, CI/tests, bus-factor, docs) and generates boardroom-ready Client Codebase Audit & Project Handover PDFs.
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).
