@@ -2,6 +2,8 @@ export type ProviderId =
   | "claude-code"
   | "codex-cli"
   | "gemini-cli"
+  | "cline"
+  | "roo-code"
   | "anthropic-csv"
   | "openai-csv"
   | "openrouter-csv"

@@ -1,11 +1,50 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>PromptBill — Turn Claude Code &amp; Codex Logs into Client-Ready Invoices</title>
-  <meta name="description" content="100% local-first open-source CLI &amp; studio that attributes Claude Code, OpenAI Codex, Cursor &amp; OpenRouter spend to Git repos and generates branded PDF &amp; Xero/QuickBooks client invoices.">
+  <title>PromptBill — Turn Claude Code, Codex, Gemini &amp; Cline Logs into Client Invoices</title>
+  <meta name="description" content="100% local-first open-source CLI &amp; billing studio that maps Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code &amp; Cursor AI spend to Git repos and generates client PDF, Xero &amp; QuickBooks invoices.">
+  <link rel="canonical" href="https://danielneuron.github.io/promptbill/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://danielneuron.github.io/promptbill/">
+  <meta property="og:title" content="PromptBill — Stop Eating Your AI Coding Bill on Client Projects">
+  <meta property="og:description" content="100% local-first open-source CLI that attributes Claude Code, Codex CLI, Gemini CLI, Cline &amp; Roo Code token spend to Git repos and exports client-ready PDF, Xero &amp; QuickBooks invoices.">
+  <meta property="og:image" content="https://danielneuron.github.io/promptbill/preview.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PromptBill — AI Coding Cost Attribution &amp; Client Invoice Studio">
+  <meta name="twitter:description" content="Map Claude Code, Codex CLI, Gemini CLI, Cline &amp; Roo Code spend per Git repo and generate client pass-through PDF &amp; Xero/QuickBooks invoices locally.">
+  <meta name="twitter:image" content="https://danielneuron.github.io/promptbill/preview.svg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PromptBill",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux, Windows",
+    "softwareVersion": "1.2.0",
+    "url": "https://danielneuron.github.io/promptbill/",
+    "downloadUrl": "https://github.com/danielneuron/promptbill",
+    "license": "https://opensource.org/licenses/MIT",
+    "description": "100% local-first AI coding cost attribution and client pass-through invoice generator for Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and Cursor/API CSVs.",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "PromptBill Free (MIT Open-Source)",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "PromptBill Pro (One-Time License)",
+        "price": "19",
+        "priceCurrency": "USD",
+        "url": "https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A"
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --bg-light: #f8fafc;
@@ -79,17 +118,18 @@
       padding-bottom: 18px; border-bottom: 1px solid var(--border);
     }
     .logo { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; text-decoration: none; color: var(--text); }
-    .nav-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; list-style: none; margin: 0; padding: 0; }
     .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 500; }
     .nav-links a:hover { color: var(--text); }
+    .nav-links a.btn.primary { color: var(--brand-text); padding: 8px 14px; font-size: 0.86rem; }
 
-    .hero { padding: 54px 0 36px; text-align: center; max-width: 780px; margin: 0 auto; }
+    .hero { padding: 54px 0 36px; text-align: center; max-width: 820px; margin: 0 auto; }
     .pill {
       display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem;
       font-weight: 600; background: var(--surface-alt); border: 1px solid var(--border); color: var(--brand);
     }
     h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.12; letter-spacing: -0.03em; margin: 16px 0; }
-    .hero p { font-size: 1.12rem; color: var(--muted); margin: 0 auto 24px; max-width: 640px; }
+    .hero p { font-size: 1.12rem; color: var(--muted); margin: 0 auto 24px; max-width: 680px; }
     .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 22px; }
     .btn {
       display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px;
@@ -97,10 +137,23 @@
       background: var(--surface); color: var(--text); cursor: pointer;
     }
     .btn.primary { background: var(--brand); color: var(--brand-text); border-color: var(--brand); }
+    .btn.compact { padding: 4px 10px; font-size: 0.8rem; }
     .code-bar {
       display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 10px;
       background: var(--surface); border: 1px solid var(--border); font-family: ui-monospace, SFMono-Regular, monospace;
       font-size: 0.9rem;
+    }
+    .hero-media { margin: 28px 0 0; }
+    .hero-media img {
+      width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); display: block;
+    }
+    .agent-strip {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 0;
+      list-style: none; padding: 0;
+    }
+    .agent-strip li {
+      font-size: 0.82rem; font-weight: 600; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px;
     }
 
     section { margin-top: 56px; }
@@ -121,131 +174,174 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
     }
-    .inv-head { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    .inv-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    .inv-title { font-size: 1.05rem; }
+    .inv-meta { color: var(--muted); font-size: 0.86rem; }
     .inv-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.92rem; }
     .inv-total { display: flex; justify-content: space-between; padding-top: 12px; font-size: 1.2rem; font-weight: 800; color: var(--brand); }
+    .inv-foot { margin: 16px 0 0; font-size: 0.84rem; color: var(--muted); }
 
     .pricing { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 760px) { .pricing { grid-template-columns: 1fr; } }
     .price-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 26px; display: flex; flex-direction: column; }
     .price-card.featured { border: 2px solid var(--brand); }
     .price-tag { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0; }
+    .price-unit { font-size: 0.95rem; font-weight: 500; color: var(--muted); }
+    .price-desc { color: var(--muted); margin: 0; }
     ul.checks { list-style: none; padding: 0; margin: 16px 0 24px; flex: 1; }
     ul.checks li { padding: 5px 0; font-size: 0.94rem; }
     ul.checks li::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+
+    .faq-list { display: grid; gap: 10px; }
+    details.faq-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+    }
+    details.faq-item[open] { border-color: var(--brand); }
+    details.faq-item summary { font-weight: 700; cursor: pointer; }
+    details.faq-item p { margin: 10px 0 0; color: var(--muted); font-size: 0.94rem; }
 
     footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <nav aria-label="Primary navigation">
-      <a class="logo" href="#">PromptBill</a>
-      <div class="nav-links">
-        <a href="#calculator">Live Invoice Preview</a>
-        <a href="#pricing">Pricing</a>
-        <a href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">GitHub (MIT)</a>
-        <a class="btn primary" style="padding:8px 14px;font-size:0.86rem" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="navCheckout" target="_blank" rel="noopener">Get Pro — $19</a>
-      </div>
-    </nav>
+    <header>
+      <nav aria-label="Primary navigation">
+        <a class="logo" href="#">PromptBill</a>
+        <ul class="nav-links">
+          <li><a href="#calculator">Live Invoice Preview</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">GitHub (MIT)</a></li>
+          <li><a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="navCheckout" target="_blank" rel="noopener">Get Pro — $19</a></li>
+        </ul>
+      </nav>
+    </header>
 
-    <div class="hero">
-      <span class="pill">100% Local-First • Zero Telemetry • Open-Core MIT</span>
-      <h1>Stop eating your AI coding bill on client projects.</h1>
-      <p>PromptBill scans local Claude Code, OpenAI Codex CLI, and Cursor/API logs, maps every token to its Git repository, and generates client-ready PDF &amp; Xero/QuickBooks invoices in 10 seconds.</p>
-      <div class="cta-row">
-        <a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="heroCheckout" target="_blank" rel="noopener">Unlock PromptBill Pro — $19 one-time</a>
-        <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">View Free OSS on GitHub</a>
-      </div>
-      <div class="code-bar">
-        <code id="installCmd">npx github:danielneuron/promptbill ui --demo</code>
-        <button type="button" class="btn" style="padding:4px 10px;font-size:0.8rem" id="copyBtn">Copy</button>
-      </div>
-      <div style="margin-top:28px">
-        <img src="./preview.svg" alt="PromptBill CLI scan output and generated client PDF invoice preview" width="960" height="440" style="width:100%;height:auto;border-radius:14px;border:1px solid var(--border);display:block">
-      </div>
-    </div>
-
-    <section id="calculator">
-      <h2>Interactive Client Pass-Through Preview</h2>
-      <p class="sub">See how much unbilled AI compute you recover on your very next invoice — zero prompts or code ever leave your laptop.</p>
-      <div class="calc-grid">
-        <div class="card">
-          <div class="field">
-            <label for="cClient">Client Name</label>
-            <input id="cClient" value="Acme FinTech Pty Ltd">
-          </div>
-          <div class="field">
-            <label for="cAi">Monthly AI Spend on Client Repos (USD)</label>
-            <input id="cAi" type="number" min="0" step="10" value="240">
-          </div>
-          <div class="field">
-            <label for="cMarkup">Pass-Through Handling Markup (%)</label>
-            <input id="cMarkup" type="number" min="0" max="100" step="1" value="15">
-          </div>
-          <div class="field">
-            <label for="cHours">Engineering Hours (optional)</label>
-            <input id="cHours" type="number" min="0" step="1" value="20">
-          </div>
-          <div class="field">
-            <label for="cRate">Hourly Rate (USD)</label>
-            <input id="cRate" type="number" min="0" step="5" value="135">
-          </div>
-          <div class="field">
-            <label for="cTax">GST / VAT (%)</label>
-            <input id="cTax" type="number" min="0" max="30" step="1" value="10">
-          </div>
+    <main>
+      <div class="hero">
+        <span class="pill">v1.2 • 100% Local-First • Zero Telemetry • Open-Core MIT</span>
+        <h1>Stop eating your AI coding bill on client projects.</h1>
+        <p>PromptBill scans local Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and Cursor/API logs, maps every token to its Git repository, and generates client-ready PDF &amp; Xero/QuickBooks invoices in 10 seconds.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="heroCheckout" target="_blank" rel="noopener">Unlock PromptBill Pro — $19 one-time</a>
+          <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">View Free OSS on GitHub</a>
         </div>
-        <div class="inv-sheet" aria-live="polite">
-          <div class="inv-head">
-            <div>
-              <strong style="font-size:1.05rem">INVOICE #PB-2026-042</strong>
-              <div style="color:var(--muted);font-size:0.86rem">Bill To: <span id="oClient">Acme FinTech Pty Ltd</span></div>
+        <div class="code-bar">
+          <code id="installCmd">npx github:danielneuron/promptbill ui --demo</code>
+          <button type="button" class="btn compact" id="copyBtn">Copy</button>
+        </div>
+        <ul class="agent-strip" aria-label="Supported AI coding tools">
+          <li>Claude Code</li>
+          <li>OpenAI Codex CLI</li>
+          <li>Gemini CLI</li>
+          <li>Cline &amp; Roo Code</li>
+          <li>Cursor / OpenRouter CSV</li>
+        </ul>
+        <div class="hero-media">
+          <img src="./preview.svg" alt="PromptBill CLI scan output and generated client PDF invoice preview" width="960" height="440" fetchpriority="high">
+        </div>
+      </div>
+
+      <section id="calculator" aria-labelledby="calc-heading">
+        <h2 id="calc-heading">Interactive Client Pass-Through Preview</h2>
+        <p class="sub">See how much unbilled AI compute you recover on your very next invoice — zero prompts or code ever leave your laptop.</p>
+        <div class="calc-grid">
+          <div class="card">
+            <div class="field">
+              <label for="cClient">Client Name</label>
+              <input id="cClient" type="text" autocomplete="organization" value="Acme FinTech Pty Ltd">
             </div>
-            <span class="pill">Pro Clean PDF</span>
+            <div class="field">
+              <label for="cAi">Monthly AI Spend on Client Repos (USD)</label>
+              <input id="cAi" type="number" inputmode="decimal" min="0" step="10" value="240">
+            </div>
+            <div class="field">
+              <label for="cMarkup">Pass-Through Handling Markup (%)</label>
+              <input id="cMarkup" type="number" inputmode="decimal" min="0" max="100" step="1" value="15">
+            </div>
+            <div class="field">
+              <label for="cHours">Engineering Hours (optional)</label>
+              <input id="cHours" type="number" inputmode="decimal" min="0" step="1" value="20">
+            </div>
+            <div class="field">
+              <label for="cRate">Hourly Rate (USD)</label>
+              <input id="cRate" type="number" inputmode="decimal" min="0" step="5" value="135">
+            </div>
+            <div class="field">
+              <label for="cTax">GST / VAT (%)</label>
+              <input id="cTax" type="number" inputmode="decimal" min="0" max="30" step="1" value="10">
+            </div>
           </div>
-          <div class="inv-row"><span>Software Engineering Delivery</span><strong id="oLabor">$2,700.00</strong></div>
-          <div class="inv-row"><span>AI Compute Pass-Through (Claude Code + Codex)</span><strong id="oAi">$240.00</strong></div>
-          <div class="inv-row"><span>AI Tooling Overhead (<span id="oMarkupPct">15</span>%)</span><strong id="oMarkup">$36.00</strong></div>
-          <div class="inv-row"><span>Tax / GST (<span id="oTaxPct">10</span>%)</span><strong id="oTax">$297.60</strong></div>
-          <div class="inv-total"><span>Total Due (USD)</span><span id="oTotal">$3,273.60</span></div>
-          <p style="margin:16px 0 0;font-size:0.84rem;color:var(--muted)">Includes Page 2 Sanitized AI Compute Audit Appendix (dates, repos, models, token totals &amp; commit titles — zero source code or prompts exposed).</p>
+          <div class="inv-sheet" aria-live="polite">
+            <div class="inv-head">
+              <div>
+                <strong class="inv-title">INVOICE #PB-2026-042</strong>
+                <div class="inv-meta">Bill To: <span id="oClient">Acme FinTech Pty Ltd</span></div>
+              </div>
+              <span class="pill">Pro Clean PDF</span>
+            </div>
+            <div class="inv-row"><span>Software Engineering Delivery</span><strong id="oLabor">$2,700.00</strong></div>
+            <div class="inv-row"><span>AI Compute Pass-Through (Claude Code + Codex + Cline)</span><strong id="oAi">$240.00</strong></div>
+            <div class="inv-row"><span>AI Tooling Overhead (<span id="oMarkupPct">15</span>%)</span><strong id="oMarkup">$36.00</strong></div>
+            <div class="inv-row"><span>Tax / GST (<span id="oTaxPct">10</span>%)</span><strong id="oTax">$297.60</strong></div>
+            <div class="inv-total"><span>Total Due (USD)</span><span id="oTotal">$3,273.60</span></div>
+            <p class="inv-foot">Includes Page 2 Sanitized AI Compute Audit Appendix (dates, repos, models, token totals &amp; commit titles — zero source code or prompts exposed).</p>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section id="pricing">
-      <h2>Simple Pricing — No Subscription Fatigue</h2>
-      <p class="sub">Start free with the MIT open-source CLI. Upgrade once if it saves you time on client billing.</p>
-      <div class="pricing">
-        <div class="price-card">
-          <h3>Free Open-Source (MIT)</h3>
-          <div class="price-tag">$0</div>
-          <p style="color:var(--muted);margin:0">Everything you need to track AI spend by Git repository locally.</p>
-          <ul class="checks">
-            <li>Claude Code &amp; Codex CLI local JSONL parsers</li>
-            <li>Anthropic, OpenAI, OpenRouter &amp; Cursor CSV import</li>
-            <li>Automatic Git repository cost attribution</li>
-            <li>Interactive local Web UI + terminal table + repo CSV</li>
-            <li>Watermarked PDF invoice preview</li>
-          </ul>
-          <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">Use Free via GitHub / npx</a>
+      <section id="pricing" aria-labelledby="pricing-heading">
+        <h2 id="pricing-heading">Simple Pricing — No Subscription Fatigue</h2>
+        <p class="sub">Start free with the MIT open-source CLI. Upgrade once if it saves you time on client billing.</p>
+        <div class="pricing">
+          <div class="price-card">
+            <h3>Free Open-Source (MIT)</h3>
+            <div class="price-tag">$0</div>
+            <p class="price-desc">Everything you need to track AI spend by Git repository locally.</p>
+            <ul class="checks">
+              <li>Claude Code, Codex CLI, Gemini CLI, Cline &amp; Roo Code parsers</li>
+              <li>Anthropic, OpenAI, OpenRouter &amp; Cursor CSV import</li>
+              <li>Automatic Git repository cost attribution</li>
+              <li>Interactive local Web UI + terminal table + repo CSV</li>
+              <li>Watermarked PDF invoice preview</li>
+            </ul>
+            <a class="btn" href="https://github.com/danielneuron/promptbill" target="_blank" rel="noopener">Use Free via GitHub / npx</a>
+          </div>
+          <div class="price-card featured">
+            <h3>PromptBill Pro</h3>
+            <div class="price-tag">$19 <span class="price-unit">one-time</span></div>
+            <p class="price-desc">Pays for itself on the very first client invoice. Lifetime updates, up to 3 machines.</p>
+            <ul class="checks">
+              <li>Unwatermarked, branded Client-Ready PDF invoices</li>
+              <li>Sanitized Page 2 AI Audit Appendix with git commit hints</li>
+              <li>One-click Xero &amp; QuickBooks Online invoice CSV exports</li>
+              <li>Unlimited saved multi-client &amp; multi-repo billing profiles</li>
+              <li>Instant Polar.sh license key — 14-day no-questions refund</li>
+            </ul>
+            <a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="cardCheckout" target="_blank" rel="noopener">Buy PromptBill Pro ($19)</a>
+          </div>
         </div>
-        <div class="price-card featured">
-          <h3>PromptBill Pro</h3>
-          <div class="price-tag">$19 <span style="font-size:0.95rem;font-weight:500;color:var(--muted)">one-time</span></div>
-          <p style="color:var(--muted);margin:0">Pays for itself on the very first client invoice. Lifetime updates, up to 3 machines.</p>
-          <ul class="checks">
-            <li>Unwatermarked, branded Client-Ready PDF invoices</li>
-            <li>Sanitized Page 2 AI Audit Appendix with git commit hints</li>
-            <li>One-click Xero &amp; QuickBooks Online invoice CSV exports</li>
-            <li>Unlimited saved multi-client &amp; multi-repo billing profiles</li>
-            <li>Instant Polar.sh license key — 14-day no-questions refund</li>
-          </ul>
-          <a class="btn primary" href="https://buy.polar.sh/polar_cl_nt4ZjAvyc4GPO6MTtMLon47i8uMXyr64IF2nM0Omm4A" id="cardCheckout" target="_blank" rel="noopener">Buy PromptBill Pro ($19)</a>
+      </section>
+
+      <section id="faq" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details class="faq-item" name="faq">
+            <summary>Do any of my prompts, code, or logs ever leave my laptop?</summary>
+            <p>Never. PromptBill has zero runtime dependencies and zero telemetry. All JSONL/JSON log parsing, Git repository mapping, CSV export, and PDF generation run 100% locally. The only optional network request is Polar.sh license key activation if you choose to activate Pro.</p>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>Which AI coding tools and accounting exports are supported?</summary>
+            <p>Native local log scanners support Claude Code (~/.claude/projects), OpenAI Codex CLI (~/.codex/sessions), Gemini CLI (~/.gemini/tmp), Cline, and Roo Code across VS Code, Cursor, Windsurf, and VSCodium — plus RFC-4180 CSV import for Anthropic, OpenAI, OpenRouter, and Cursor. Pro exports clean PDFs plus ready-to-import Xero and QuickBooks Online invoice CSVs.</p>
+          </details>
+          <details class="faq-item" name="faq">
+            <summary>How does the $19 one-time Pro license work?</summary>
+            <p>Pay $19 once via Polar.sh (Stripe checkout) and receive an instant <code>PBILL-...</code> license key usable on up to 3 machines with lifetime v1.x updates and 7-day offline grace. Includes a 14-day no-questions refund guarantee.</p>
+          </details>
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
 
     <footer>
       <span>Built by <strong>danielneuron</strong> • MIT Open-Core • 100% Local-First</span>

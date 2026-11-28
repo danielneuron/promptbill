@@ -5,6 +5,7 @@ export * from "./git/repo-mapper.js";
 export * from "./parsers/claude-code.js";
 export * from "./parsers/codex-cli.js";
 export * from "./parsers/gemini-cli.js";
+export * from "./parsers/cline.js";
 export * from "./parsers/csv-importer.js";
 export * from "./scanner/scan.js";
 export * from "./invoice/builder.js";

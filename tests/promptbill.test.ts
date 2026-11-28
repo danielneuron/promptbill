@@ -15,11 +15,13 @@ import {
   generateInvoicePdf,
   getLocalLicenseState,
   parseClaudeJsonlContent,
+  parseClineUiMessagesContent,
   parseCodexJsonlContent,
   parseGeminiSessionContent,
   parseUsageCsv,
   resolveRepoFromCwd,
   saveClient,
+  scanClineLogs,
   scanUsage,
   startUiServer,
   validatePolarLicense,
@@ -151,6 +153,85 @@ test("Gemini CLI session parser attributes tokens including cached and thought t
   assert.equal(records[0].cacheReadTokens, 5_000);
   assert.equal(records[0].outputTokens, 3_000);
   assert.ok(records[0].costUsd > 0);
+});
+
+test("Cline & Roo Code parser extracts reported costs, fallback pricing & workspace Git repo", () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "pb-cline-"));
+  try {
+    const repoDir = path.join(base, "client-saas");
+    fs.mkdirSync(path.join(repoDir, ".git"), { recursive: true });
+    fs.writeFileSync(
+      path.join(repoDir, ".git", "config"),
+      '[remote "origin"]\n\turl = git@github.com:client/saas-dashboard.git\n',
+    );
+    const taskDir = path.join(base, "tasks", "task-101");
+    fs.mkdirSync(taskDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(taskDir, "api_conversation_history.json"),
+      JSON.stringify([
+        {
+          role: "user",
+          content: `<environment_details>\n# VSCode Visible Files\nCurrent Working Directory (${repoDir})\n</environment_details>`,
+        },
+      ]),
+    );
+    fs.writeFileSync(
+      path.join(taskDir, "ui_messages.json"),
+      JSON.stringify([
+        {
+          ts: Date.parse("2026-11-24T10:00:00.000Z"),
+          type: "say",
+          say: "api_req_started",
+          text: JSON.stringify({
+            tokensIn: 12000,
+            tokensOut: 2500,
+            cacheReads: 8000,
+            cacheWrites: 1000,
+            cost: 0.145,
+            model: "claude-sonnet-4-6",
+          }),
+        },
+        {
+          ts: Date.parse("2026-11-24T10:05:00.000Z"),
+          type: "say",
+          say: "api_req_started",
+          text: JSON.stringify({
+            tokensIn: 10000,
+            tokensOut: 1000,
+            model: "claude-sonnet-4-6",
+          }),
+        },
+        { ts: Date.parse("2026-11-24T10:06:00.000Z"), type: "say", say: "text", text: "Done." },
+      ]),
+    );
+    clearRepoCache();
+    const scanned = scanClineLogs([path.join(base, "tasks")]);
+    assert.equal(scanned.length, 2);
+    assert.equal(scanned[0].provider, "cline");
+    assert.equal(scanned[0].repoName, "saas-dashboard");
+    assert.equal(scanned[0].costUsd, 0.145);
+    assert.equal(scanned[0].costSource, "reported");
+    assert.equal(scanned[1].costSource, "calculated");
+    assert.ok(scanned[1].costUsd > 0);
+
+    // Direct Roo Code check
+    const roo = parseClineUiMessagesContent(
+      JSON.stringify([
+        {
+          ts: Date.parse("2026-11-25T11:00:00.000Z"),
+          type: "say",
+          say: "api_req_started",
+          text: JSON.stringify({ tokensIn: 5000, tokensOut: 1000, cost: 0.04 }),
+        },
+      ]),
+      { taskId: "roo-1", provider: "roo-code", cwd: repoDir },
+    );
+    assert.equal(roo.length, 1);
+    assert.equal(roo[0].provider, "roo-code");
+    assert.equal(roo[0].repoName, "saas-dashboard");
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });
 
 test("CSV importer parses OpenRouter & Anthropic CSV formats cleanly", () => {

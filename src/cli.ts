@@ -87,7 +87,7 @@ function padLeft(s: string, len: number): string {
 
 function printHelp(): void {
   const { checkoutUrl } = getPolarConfig();
-  console.log(`PromptBill v1.1.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
+  console.log(`PromptBill v1.2.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
 
 Usage:
   promptbill scan [--days 30] [--repo <name>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json] [--demo]
@@ -110,7 +110,7 @@ Get Pro: ${checkoutUrl}`);
 async function main(): Promise<void> {
   const { command, positionals, flags } = parseArgv(process.argv.slice(2));
   if (flags.version) {
-    console.log("promptbill 1.1.0");
+    console.log("promptbill 1.2.0");
     return;
   }
   if (flags.help || command === "help") {

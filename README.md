@@ -6,7 +6,7 @@
 
 **Stop eating your AI coding bill on client projects.**
 
-PromptBill is a **100% local-first, zero-dependency, open-core** CLI & web studio that scans your local **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, and **Anthropic / OpenAI / OpenRouter / Cursor CSV** usage logs, attributes every token to its **Git repository**, and turns it into **client-ready PDF & Xero/QuickBooks invoices** in 10 seconds.
+PromptBill is a **100% local-first, zero-dependency, open-core** CLI & web studio that scans your local **Claude Code**, **OpenAI Codex CLI**, **Gemini CLI**, **Cline**, **Roo Code**, and **Anthropic / OpenAI / OpenRouter / Cursor CSV** usage logs, attributes every token to its **Git repository**, and turns it into **client-ready PDF & Xero/QuickBooks invoices** in 10 seconds.
 
 ![PromptBill CLI & Client PDF Invoice Preview](./assets/preview.svg)
 
@@ -22,7 +22,7 @@ npx github:danielneuron/promptbill scan --demo
 npx github:danielneuron/promptbill ui --demo
 ```
 
-Or scan your real local Claude Code (`~/.claude/projects`) and Codex CLI (`~/.codex/sessions`) logs right away:
+Or scan your real local Claude Code (`~/.claude/projects`), Codex CLI (`~/.codex/sessions`), Gemini CLI (`~/.gemini/tmp`), and Cline / Roo Code (`globalStorage/*/tasks`) logs right away:
 
 ```bash
 npx github:danielneuron/promptbill scan --days 30
@@ -34,7 +34,7 @@ npx github:danielneuron/promptbill ui
 ## Key Features
 
 ### Free Open-Source Core (MIT)
-- **Local Multi-Tool Parsers**: Reads Claude Code JSONL (with streaming `requestId` deduplication so tokens are never double-counted) and OpenAI Codex CLI JSONL (with delta tracking).
+- **Local Multi-Tool Parsers**: Reads Claude Code JSONL (with streaming `requestId` deduplication so tokens are never double-counted), OpenAI Codex CLI JSONL (with delta tracking), Gemini CLI JSON (`~/.gemini/tmp`), and **Cline / Roo Code** task logs (`ui_messages.json` + workspace CWD extraction across VS Code, Cursor, Windsurf, and VSCodium).
 - **API CSV Importer**: Import usage exports from Anthropic Console, OpenAI, OpenRouter, or Cursor (`promptbill import usage.csv --project my-client-repo`).
 - **Automatic Git Repo Attribution**: Maps working directories to enclosing Git repository names via `.git/config`.
 - **Up-to-Date Pricing + Custom Overrides**: Built-in 2026 pricing for Claude 4.x/3.x, GPT-5/Codex/o-series, Gemini 2.5/3, and DeepSeek — override anytime via `~/.promptbill/pricing.json`.
