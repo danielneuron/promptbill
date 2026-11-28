@@ -1,0 +1,149 @@
+{
+  "name": "promptbill",
+  "displayName": "PromptBill — AI Coding Cost & Client Invoice Tracker",
+  "description": "Track Claude Code, OpenAI Codex CLI, Gemini CLI, Cline & Roo Code spend per Git repo in your status bar and export client-ready PDF, Xero & QuickBooks invoices (100% local-first).",
+  "version": "1.2.0",
+  "publisher": "danielneuron",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danielneuron/promptbill"
+  },
+  "homepage": "https://danielneuron.github.io/promptbill/",
+  "bugs": {
+    "url": "https://github.com/danielneuron/promptbill/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization",
+    "SCM Providers"
+  ],
+  "keywords": [
+    "claude code",
+    "codex",
+    "cursor",
+    "cline",
+    "roo code",
+    "gemini",
+    "ai cost",
+    "token cost",
+    "usage tracker",
+    "invoice",
+    "client billing",
+    "xero",
+    "quickbooks",
+    "freelance"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "promptbill-sidebar",
+          "title": "PromptBill",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "promptbill-sidebar": [
+        {
+          "id": "promptbill.overview",
+          "name": "AI Spend & Client Billing"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "promptbill.openMenu",
+        "title": "PromptBill: Quick Actions"
+      },
+      {
+        "command": "promptbill.openStudio",
+        "title": "PromptBill: Open Interactive Invoice Studio"
+      },
+      {
+        "command": "promptbill.exportPdf",
+        "title": "PromptBill: Export Client Invoice PDF"
+      },
+      {
+        "command": "promptbill.exportCsv",
+        "title": "PromptBill: Export CSV (Repo / Xero / QuickBooks)"
+      },
+      {
+        "command": "promptbill.importCsv",
+        "title": "PromptBill: Import Usage CSV (Cursor / Anthropic / OpenRouter)"
+      },
+      {
+        "command": "promptbill.refresh",
+        "title": "PromptBill: Refresh Local Usage Scan"
+      },
+      {
+        "command": "promptbill.activateLicense",
+        "title": "PromptBill: Activate Pro License Key"
+      },
+      {
+        "command": "promptbill.upgradePro",
+        "title": "PromptBill: Get Pro License ($19 one-time)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "promptbill.refresh",
+          "when": "view == promptbill.overview",
+          "group": "navigation"
+        },
+        {
+          "command": "promptbill.openStudio",
+          "when": "view == promptbill.overview",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PromptBill",
+      "properties": {
+        "promptbill.scanDays": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 365,
+          "description": "Number of past days of local AI coding logs to include in the status bar and sidebar."
+        },
+        "promptbill.defaultMarkupPercent": {
+          "type": "number",
+          "default": 15,
+          "minimum": 0,
+          "maximum": 200,
+          "description": "Default AI compute pass-through handling markup (%) when generating invoices."
+        },
+        "promptbill.defaultTaxPercent": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "maximum": 50,
+          "description": "Default GST/VAT tax percentage when generating invoices."
+        },
+        "promptbill.defaultCurrency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "AUD",
+            "EUR",
+            "GBP"
+          ],
+          "default": "USD",
+          "description": "Default invoice billing currency."
+        }
+      }
+    }
+  }
+}

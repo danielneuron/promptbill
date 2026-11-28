@@ -4,3 +4,4 @@ dist/
 *.pdf
 *.log
 .DS_Store
+*.vsix
