@@ -206,11 +206,40 @@
     .calc-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 20px; align-items: start; }
     @media (max-width: 820px) { .calc-grid { grid-template-columns: 1fr; } }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .visually-hidden {
+      position: absolute; clip-path: inset(50%); overflow: hidden;
+      width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; white-space: nowrap;
+    }
+    .drop-card { margin-bottom: 20px; }
+    .drop-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .drop-head p { margin: 4px 0 0; max-width: 680px; }
+    .drop-head .btn { min-height: 48px; }
+    .dropzone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 6px; padding: 20px 16px; min-height: 96px; margin-bottom: 0;
+      border: 2px dashed var(--border); border-radius: 12px; background: var(--bg);
+      cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dropzone:hover, .dropzone[data-dragover="true"] { border-color: var(--brand); background: var(--surface-alt); }
+    #logFileInput:focus-visible + .dropzone { outline: 3px solid var(--brand); outline-offset: 2px; border-color: var(--brand); }
+    .scan-status {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-alt); border: 1px solid var(--border); font-size: 0.88rem;
+    }
+    .scan-metrics {
+      margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
+    }
+    .scan-metrics[hidden] { display: none; }
+    .metric-pill {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .metric-pill strong { font-size: 1.02rem; }
 
     .field { margin-bottom: 14px; }
     label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; }
     input, select {
-      width: 100%; font: inherit; padding: 9px 11px; border-radius: 8px;
+      width: 100%; font: inherit; font-size: max(1rem, 1em); min-height: 44px; padding: 9px 11px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--bg); color: var(--text);
     }
     .inv-sheet {
@@ -337,6 +366,27 @@
       <section id="calculator" aria-labelledby="calc-heading">
         <h2 id="calc-heading">Interactive Client Pass-Through Preview</h2>
         <p class="sub">See how much unbilled AI compute you recover on your very next invoice — zero prompts or code ever leave your laptop.</p>
+        <div class="card drop-card">
+          <div class="drop-head">
+            <div>
+              <strong>Instant In-Browser AI Log &amp; Billing CSV Analyzer</strong>
+              <p class="inv-meta" id="dropHelp">Runs 100% locally in your browser (0 bytes uploaded). Drop Claude Code <code>.jsonl</code>, Codex CLI <code>.jsonl</code>, Gemini <code>.json</code>, or Anthropic / OpenAI / OpenRouter / Cursor <code>.csv</code> files to calculate your real AI spend below.</p>
+            </div>
+            <button type="button" class="btn" id="loadSampleLogBtn">Load Sample Log (Claude + Codex)</button>
+          </div>
+          <input type="file" id="logFileInput" name="ai_logs" class="visually-hidden" accept=".jsonl,.json,.csv" multiple aria-describedby="dropHelp">
+          <label for="logFileInput" class="dropzone" id="logDropzone">
+            <strong>Choose or drag &amp; drop local AI log / billing CSV files here</strong>
+            <span class="inv-meta">Supports <code>~/.claude/projects/**/*.jsonl</code>, <code>~/.codex/sessions/**/*.jsonl</code>, Gemini <code>.json</code>, and API <code>.csv</code></span>
+          </label>
+          <div id="scanStatus" class="scan-status" role="status" aria-live="polite">Ready — pick local log/CSV files above or click "Load Sample Log" to see how PromptBill deduplicates streaming chunks and computes pass-through billing.</div>
+          <div id="scanMetrics" class="scan-metrics" hidden>
+            <div class="metric-pill"><span class="inv-meta">Files / Deduplicated Turns</span><strong id="mEvents">0 / 0</strong></div>
+            <div class="metric-pill"><span class="inv-meta">Total Tokens</span><strong id="mTokens">0</strong></div>
+            <div class="metric-pill"><span class="inv-meta">Detected AI Spend (USD)</span><strong id="mSpend">$0.00</strong></div>
+            <div class="metric-pill"><span class="inv-meta">Top Models</span><strong id="mModels">—</strong></div>
+          </div>
+        </div>
         <div class="calc-grid">
           <div class="card">
             <div class="field">
@@ -570,6 +620,329 @@
     qsPanels.forEach((panel, idx) => {
       panel.addEventListener("beforematch", () => selectTab(qsTabs[idx]));
     });
+    const PRICING_PER_M = {
+      "claude-opus-4-6": [5.0, 25.0, 6.25, 0.5],
+      "claude-opus-4-5": [5.0, 25.0, 6.25, 0.5],
+      "claude-opus-4": [15.0, 75.0, 18.75, 1.5],
+      "claude-sonnet-4-6": [3.0, 15.0, 3.75, 0.3],
+      "claude-sonnet-4-5": [3.0, 15.0, 3.75, 0.3],
+      "claude-sonnet-4": [3.0, 15.0, 3.75, 0.3],
+      "claude-3-7-sonnet": [3.0, 15.0, 3.75, 0.3],
+      "claude-3-5-sonnet": [3.0, 15.0, 3.75, 0.3],
+      "claude-haiku-4-5": [1.0, 5.0, 1.25, 0.1],
+      "claude-3-5-haiku": [0.8, 4.0, 1.0, 0.08],
+      "gpt-5.3-codex": [1.75, 14.0, 1.75, 0.175],
+      "gpt-5.2-codex": [1.75, 14.0, 1.75, 0.175],
+      "gpt-5.1-codex": [1.25, 10.0, 1.25, 0.125],
+      "gpt-5-codex": [1.25, 10.0, 1.25, 0.125],
+      "gpt-5-pro": [15.0, 120.0, 15.0, 1.5],
+      "gpt-5-mini": [0.25, 2.0, 0.25, 0.025],
+      "gpt-5-nano": [0.05, 0.4, 0.05, 0.005],
+      "gpt-5": [1.25, 10.0, 1.25, 0.125],
+      "codex-mini": [1.5, 6.0, 1.5, 0.375],
+      "gpt-4.1-mini": [0.4, 1.6, 0.4, 0.1],
+      "gpt-4.1": [2.0, 8.0, 2.0, 0.5],
+      "gpt-4o-mini": [0.15, 0.6, 0.15, 0.075],
+      "gpt-4o": [2.5, 10.0, 2.5, 1.25],
+      "o3-mini": [1.1, 4.4, 1.1, 0.55],
+      "o3": [2.0, 8.0, 2.0, 0.5],
+      "o4-mini": [1.1, 4.4, 1.1, 0.275],
+      "gemini-3-pro": [2.0, 12.0, 2.0, 0.2],
+      "gemini-3-flash": [0.5, 3.0, 0.5, 0.05],
+      "gemini-2.5-pro": [1.25, 10.0, 1.25, 0.31],
+      "gemini-2.5-flash": [0.3, 2.5, 0.3, 0.075],
+      "deepseek-r1": [0.55, 2.19, 0.55, 0.14],
+      "deepseek-v3": [0.27, 1.1, 0.27, 0.07],
+    };
+    const FALLBACK_PRICING_M = [2.5, 10.0, 3.0, 0.25];
+
+    function calcModelCostUsd(model, inTok, outTok, cwTok, crTok) {
+      const cleaned = String(model || "").trim().toLowerCase();
+      const short = (cleaned.includes("/") ? cleaned.split("/").pop() : cleaned)
+        .replace(/-\d{8}$/, "").replace(/-\d{4}-\d{2}-\d{2}$/, "");
+      let rates = PRICING_PER_M[short];
+      if (!rates) {
+        const key = Object.keys(PRICING_PER_M).sort((a, b) => b.length - a.length)
+          .find((k) => short.startsWith(k) || short.includes(k));
+        rates = key ? PRICING_PER_M[key] : FALLBACK_PRICING_M;
+      }
+      return (
+        (inTok / 1e6) * rates[0] +
+        (outTok / 1e6) * rates[1] +
+        (cwTok / 1e6) * rates[2] +
+        (crTok / 1e6) * rates[3]
+      );
+    }
+
+    function extractClaudeBrowserUsage(usage) {
+      const topIn = Number(usage.input_tokens || 0);
+      const topOut = Number(usage.output_tokens || 0);
+      const topCw = Number(usage.cache_creation_input_tokens || 0);
+      const topCr = Number(usage.cache_read_input_tokens || 0);
+      if (!Array.isArray(usage.iterations) || usage.iterations.length === 0) {
+        return [topIn, topOut, topCw, topCr];
+      }
+      let iIn = 0, iOut = 0, iCw = 0, iCr = 0;
+      for (const it of usage.iterations) {
+        if (!it || typeof it !== "object") continue;
+        iIn += Number(it.input_tokens || 0);
+        iOut += Number(it.output_tokens || 0);
+        iCw += Number(it.cache_creation_input_tokens || 0);
+        iCr += Number(it.cache_read_input_tokens || 0);
+      }
+      return [Math.max(topIn, iIn), Math.max(topOut, iOut), Math.max(topCw, iCw), Math.max(topCr, iCr)];
+    }
+
+    function parseClaudeJsonlBrowser(text, fileName) {
+      const byReq = new Map();
+      let idx = 0;
+      for (const raw of text.split(/\r?\n/)) {
+        idx += 1;
+        const line = raw.trim();
+        if (!line.startsWith("{")) continue;
+        let evt;
+        try { evt = JSON.parse(line); } catch { continue; }
+        const usage = evt.message?.usage || evt.usage;
+        if (!usage) continue;
+        const [inT, outT, cwT, crT] = extractClaudeBrowserUsage(usage);
+        const total = inT + outT + cwT + crT;
+        if (total <= 0) continue;
+        const model = evt.message?.model || evt.model || "claude-sonnet-4-6";
+        if (model === "<synthetic>") continue;
+        const key = evt.message?.id && evt.requestId
+          ? `${evt.message.id}:${evt.requestId}`
+          : evt.message?.id || evt.requestId || evt.uuid || `${fileName}:${idx}`;
+        const costUsd = typeof evt.costUSD === "number" && Number.isFinite(evt.costUSD) && evt.costUSD >= 0
+          ? evt.costUSD
+          : calcModelCostUsd(model, inT, outT, cwT, crT);
+        const prev = byReq.get(key);
+        if (!prev || total >= prev.tokens) {
+          byReq.set(key, { model, tokens: total, costUsd });
+        }
+      }
+      return Array.from(byReq.values());
+    }
+
+    function parseCodexJsonlBrowser(text) {
+      const out = [];
+      let model = "gpt-5.2-codex", pIn = 0, pCache = 0, pOut = 0;
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line.startsWith("{")) continue;
+        let evt;
+        try { evt = JSON.parse(line); } catch { continue; }
+        if ((evt.type === "session_meta" || evt.type === "turn_context") && evt.payload?.model) {
+          model = evt.payload.model;
+          continue;
+        }
+        if (evt.type === "event_msg" && evt.payload?.type === "token_count" && evt.payload.info) {
+          const info = evt.payload.info;
+          if (info.model || info.model_name) model = info.model || info.model_name;
+          let rawIn = 0, cached = 0, outT = 0;
+          if (info.total_token_usage) {
+            const tIn = Number(info.total_token_usage.input_tokens || 0);
+            const tCache = Number(info.total_token_usage.cached_input_tokens || 0);
+            const tOut = Number(info.total_token_usage.output_tokens || 0) + Number(info.total_token_usage.reasoning_output_tokens || 0);
+            rawIn = Math.max(0, tIn - pIn);
+            cached = Math.max(0, tCache - pCache);
+            outT = Math.max(0, tOut - pOut);
+            pIn = Math.max(pIn, tIn);
+            pCache = Math.max(pCache, tCache);
+            pOut = Math.max(pOut, tOut);
+          } else if (info.last_token_usage) {
+            rawIn = Number(info.last_token_usage.input_tokens || 0);
+            cached = Number(info.last_token_usage.cached_input_tokens || 0);
+            outT = Number(info.last_token_usage.output_tokens || 0) + Number(info.last_token_usage.reasoning_output_tokens || 0);
+          }
+          const nonCached = Math.max(0, rawIn - cached);
+          const tokens = nonCached + cached + outT;
+          if (tokens <= 0) continue;
+          out.push({ model, tokens, costUsd: calcModelCostUsd(model, nonCached, outT, 0, cached) });
+        }
+      }
+      return out;
+    }
+
+    function parseGeminiJsonBrowser(text) {
+      let data;
+      try { data = JSON.parse(text); } catch { return []; }
+      const out = [];
+      if (Array.isArray(data.messages)) {
+        for (const msg of data.messages) {
+          if (!msg?.tokens) continue;
+          const rawIn = Number(msg.tokens.input || 0);
+          const cached = Number(msg.tokens.cached || 0);
+          const outT = Number(msg.tokens.output || 0) + Number(msg.tokens.thoughts || 0);
+          const nonCached = Math.max(0, rawIn - cached);
+          const tokens = nonCached + cached + outT;
+          if (tokens <= 0) continue;
+          const model = msg.model || "gemini-2.5-pro";
+          out.push({ model, tokens, costUsd: calcModelCostUsd(model, nonCached, outT, 0, cached) });
+        }
+      } else if (data.usageMetadata) {
+        const u = data.usageMetadata;
+        const rawIn = Number(u.promptTokenCount || 0);
+        const cached = Number(u.cachedContentTokenCount || 0);
+        const outT = Number(u.candidatesTokenCount || 0) + Number(u.thoughtsTokenCount || 0);
+        const nonCached = Math.max(0, rawIn - cached);
+        const tokens = nonCached + cached + outT;
+        if (tokens > 0) {
+          const model = data.model || "gemini-2.5-pro";
+          out.push({ model, tokens, costUsd: calcModelCostUsd(model, nonCached, outT, 0, cached) });
+        }
+      }
+      return out;
+    }
+
+    function parseCsvRowsBrowser(csvText) {
+      const rows = [];
+      let row = [], field = "", inQuotes = false;
+      const text = csvText.replace(/^\uFEFF/, "");
+      for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"' && text[i + 1] === '"') { field += '"'; i += 1; }
+          else if (ch === '"') inQuotes = false;
+          else field += ch;
+        } else if (ch === '"') inQuotes = true;
+        else if (ch === ",") { row.push(field); field = ""; }
+        else if (ch === "\r" || ch === "\n") {
+          if (ch === "\r" && text[i + 1] === "\n") i += 1;
+          row.push(field);
+          if (row.some((c) => c.trim() !== "")) rows.push(row);
+          row = []; field = "";
+        } else field += ch;
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        if (row.some((c) => c.trim() !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseCsvBrowser(text) {
+      const rows = parseCsvRowsBrowser(text);
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""));
+      const num = (v) => { const n = Number(String(v || "").replace(/[$,\s]/g, "")); return Number.isFinite(n) ? n : 0; };
+      const pick = (obj, keys) => { for (const k of keys) if (obj[k] !== undefined && obj[k] !== "") return obj[k]; return ""; };
+      const out = [];
+      for (let i = 1; i < rows.length; i += 1) {
+        const obj = {};
+        for (let c = 0; c < headers.length; c += 1) obj[headers[c]] = (rows[i][c] || "").trim();
+        const model = pick(obj, ["model", "model_name", "model_id", "engine"]) || "claude-sonnet-4-6";
+        const inT = num(pick(obj, ["input_tokens", "prompt_tokens", "tokens_prompt", "n_context_tokens_total", "input_w_cache_write", "input"]));
+        const outT = num(pick(obj, ["output_tokens", "completion_tokens", "tokens_completion", "n_generated_tokens_total", "output"]));
+        const cwT = num(pick(obj, ["cache_creation_input_tokens", "cache_write_tokens", "cache_write"]));
+        const crT = num(pick(obj, ["cache_read_input_tokens", "cache_read_tokens", "cached_tokens", "cache_read"]));
+        const rawCost = pick(obj, ["cost_usd", "cost", "cost_total", "total_cost", "amount_usd", "amount", "price"]);
+        const hasCost = rawCost !== "";
+        const tokens = inT + outT + cwT + crT;
+        if (!hasCost && tokens <= 0) continue;
+        out.push({ model, tokens, costUsd: hasCost ? num(rawCost) : calcModelCostUsd(model, inT, outT, cwT, crT) });
+      }
+      return out;
+    }
+
+    function analyzeBrowserLogs(fileItems) {
+      const records = [];
+      for (const item of fileItems) {
+        const lower = (item.name || "").toLowerCase();
+        const trimmed = (item.text || "").trim();
+        if (lower.endsWith(".csv") || (!trimmed.startsWith("{") && trimmed.includes(",") && trimmed.includes("\n"))) {
+          records.push(...parseCsvBrowser(item.text));
+        } else if (trimmed.startsWith("{") && !trimmed.includes("\n{")) {
+          const gem = parseGeminiJsonBrowser(trimmed);
+          if (gem.length > 0) records.push(...gem);
+          else if (trimmed.includes('"token_count"')) records.push(...parseCodexJsonlBrowser(trimmed));
+          else records.push(...parseClaudeJsonlBrowser(trimmed, item.name));
+        } else if (trimmed.includes('"token_count"') || trimmed.includes('"session_meta"')) {
+          records.push(...parseCodexJsonlBrowser(item.text));
+        } else {
+          records.push(...parseClaudeJsonlBrowser(item.text, item.name));
+        }
+      }
+      const modelSpend = new Map();
+      let totalTokens = 0, totalUsd = 0;
+      for (const r of records) {
+        totalTokens += r.tokens;
+        totalUsd += r.costUsd;
+        modelSpend.set(r.model, (modelSpend.get(r.model) || 0) + r.costUsd);
+      }
+      const topModels = Array.from(modelSpend.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([m]) => m);
+      return {
+        files: fileItems.length,
+        turns: records.length,
+        totalTokens,
+        totalUsd: Math.round(totalUsd * 100) / 100,
+        topModels,
+      };
+    }
+
+    const logInput = document.getElementById("logFileInput");
+    const logDropzone = document.getElementById("logDropzone");
+    const scanStatus = document.getElementById("scanStatus");
+    const scanMetrics = document.getElementById("scanMetrics");
+
+    function applyAnalysisResult(res, label) {
+      if (res.turns === 0) {
+        scanStatus.textContent = `No billable AI usage records detected in ${res.files} file(s). Expecting Claude Code .jsonl, Codex .jsonl, Gemini .json, or API billing .csv.`;
+        scanMetrics.hidden = true;
+        return;
+      }
+      document.getElementById("mEvents").textContent = `${res.files} / ${res.turns}`;
+      document.getElementById("mTokens").textContent = res.totalTokens.toLocaleString("en-US");
+      document.getElementById("mSpend").textContent = "$" + res.totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("mModels").textContent = res.topModels.join(", ") || "Mixed";
+      scanMetrics.hidden = false;
+      scanStatus.textContent = `${label} 0 bytes left your browser — Client Invoice Preview below updated to $${res.totalUsd.toFixed(2)}.`;
+      document.getElementById("cAi").value = res.totalUsd.toFixed(2);
+      recalc();
+    }
+
+    async function handleChosenFiles(fileList) {
+      const files = Array.from(fileList || []).slice(0, 50);
+      if (files.length === 0) return;
+      scanStatus.textContent = `Reading ${files.length} local file(s) in-browser...`;
+      const items = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));
+      const res = analyzeBrowserLogs(items);
+      applyAnalysisResult(res, `Analyzed ${res.files} local file(s):`);
+    }
+
+    if (logInput && logDropzone) {
+      logInput.addEventListener("change", () => { void handleChosenFiles(logInput.files); });
+      ["dragenter", "dragover"].forEach((ev) => {
+        logDropzone.addEventListener(ev, (e) => { e.preventDefault(); logDropzone.setAttribute("data-dragover", "true"); });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        logDropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          logDropzone.removeAttribute("data-dragover");
+          if (ev === "drop" && e.dataTransfer?.files) void handleChosenFiles(e.dataTransfer.files);
+        });
+      });
+      document.getElementById("loadSampleLogBtn").addEventListener("click", () => {
+        const sampleClaude = [
+          JSON.stringify({ type: "assistant", requestId: "req-1", message: { id: "msg-1", model: "claude-sonnet-4-6", usage: { input_tokens: 420000, output_tokens: 18000, cache_read_input_tokens: 3400000 } } }),
+          JSON.stringify({ type: "assistant", requestId: "req-1", message: { id: "msg-1", model: "claude-sonnet-4-6", usage: { input_tokens: 420000, output_tokens: 280000, cache_read_input_tokens: 3400000 } } }),
+          JSON.stringify({ type: "assistant", requestId: "req-2", message: { id: "msg-2", model: "claude-opus-4-6", usage: { input_tokens: 1850000, output_tokens: 1650000, cache_creation_input_tokens: 2100000, cache_read_input_tokens: 18500000 } } }),
+        ].join("\n");
+        const sampleCodex = [
+          JSON.stringify({ type: "session_meta", payload: { model: "gpt-5.2-codex" } }),
+          JSON.stringify({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: { input_tokens: 12500000, cached_input_tokens: 7200000, output_tokens: 3400000 }, last_token_usage: { input_tokens: 12500000, cached_input_tokens: 7200000, output_tokens: 3400000 } } } }),
+          JSON.stringify({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: { input_tokens: 12500000, cached_input_tokens: 7200000, output_tokens: 3400000 }, last_token_usage: { input_tokens: 12500000, cached_input_tokens: 7200000, output_tokens: 3400000 } } } }),
+        ].join("\n");
+        const res = analyzeBrowserLogs([
+          { name: "claude-acme-api.jsonl", text: sampleClaude },
+          { name: "codex-acme-api.jsonl", text: sampleCodex },
+        ]);
+        applyAnalysisResult(res, "Loaded realistic Claude Code + Codex sample:");
+      });
+    }
+
     recalc();
   </script>
 </body>
