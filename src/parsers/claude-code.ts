@@ -24,11 +24,68 @@ function walkJsonlFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-interface RawClaudeUsage {
+interface RawClaudeUsageItem {
   input_tokens?: number;
   output_tokens?: number;
   cache_creation_input_tokens?: number;
   cache_read_input_tokens?: number;
+}
+
+interface RawClaudeUsage extends RawClaudeUsageItem {
+  iterations?: RawClaudeUsageItem[];
+}
+
+function resolveClaudeProjectDirName(filePath: string): string {
+  const dir = path.dirname(filePath);
+  const base = path.basename(dir);
+  if (base === "subagents") {
+    // Layout: ~/.claude/projects/<encoded-project>/<session-id>/subagents/<agent>.jsonl
+    const projectDir = path.basename(path.dirname(path.dirname(dir)));
+    if (projectDir && projectDir !== "projects" && projectDir !== "." && projectDir !== path.sep) {
+      return projectDir;
+    }
+  }
+  return base;
+}
+
+function extractEffectiveUsage(usage: RawClaudeUsage): {
+  inputTokens: number;
+  outputTokens: number;
+  cacheWriteTokens: number;
+  cacheReadTokens: number;
+} {
+  const topInput = Number(usage.input_tokens || 0);
+  const topOutput = Number(usage.output_tokens || 0);
+  const topCacheWrite = Number(usage.cache_creation_input_tokens || 0);
+  const topCacheRead = Number(usage.cache_read_input_tokens || 0);
+
+  if (!Array.isArray(usage.iterations) || usage.iterations.length === 0) {
+    return {
+      inputTokens: topInput,
+      outputTokens: topOutput,
+      cacheWriteTokens: topCacheWrite,
+      cacheReadTokens: topCacheRead,
+    };
+  }
+
+  let iterInput = 0;
+  let iterOutput = 0;
+  let iterCacheWrite = 0;
+  let iterCacheRead = 0;
+  for (const item of usage.iterations) {
+    if (!item || typeof item !== "object") continue;
+    iterInput += Number(item.input_tokens || 0);
+    iterOutput += Number(item.output_tokens || 0);
+    iterCacheWrite += Number(item.cache_creation_input_tokens || 0);
+    iterCacheRead += Number(item.cache_read_input_tokens || 0);
+  }
+
+  return {
+    inputTokens: Math.max(topInput, iterInput),
+    outputTokens: Math.max(topOutput, iterOutput),
+    cacheWriteTokens: Math.max(topCacheWrite, iterCacheWrite),
+    cacheReadTokens: Math.max(topCacheRead, iterCacheRead),
+  };
 }
 
 interface RawClaudeEvent {
@@ -59,7 +116,7 @@ export function parseClaudeJsonlContent(
   customPricing?: Record<string, ModelPricing>,
 ): UsageRecord[] {
   const byRequest = new Map<string, UsageRecord>();
-  const parentDirName = path.basename(path.dirname(filePath));
+  const parentDirName = resolveClaudeProjectDirName(filePath);
   const fallbackRepo = inferProjectNameFromClaudeDir(parentDirName);
   const defaultSessionId = path.basename(filePath, ".jsonl");
 
@@ -84,10 +141,8 @@ export function parseClaudeJsonlContent(
     const usage = evt.message?.usage || evt.usage;
     if (!usage) continue;
 
-    const inputTokens = Number(usage.input_tokens || 0);
-    const outputTokens = Number(usage.output_tokens || 0);
-    const cacheWriteTokens = Number(usage.cache_creation_input_tokens || 0);
-    const cacheReadTokens = Number(usage.cache_read_input_tokens || 0);
+    const { inputTokens, outputTokens, cacheWriteTokens, cacheReadTokens } =
+      extractEffectiveUsage(usage);
     if (inputTokens + outputTokens + cacheWriteTokens + cacheReadTokens <= 0) continue;
 
     const model = evt.message?.model || evt.model || "claude-sonnet-4-6";

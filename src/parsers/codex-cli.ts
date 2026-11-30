@@ -103,20 +103,9 @@ export function parseCodexJsonlContent(
       let cachedInput = 0;
       let outputTokens = 0;
 
-      if (info.last_token_usage) {
-        rawInput = Number(info.last_token_usage.input_tokens || 0);
-        cachedInput = Number(info.last_token_usage.cached_input_tokens || 0);
-        outputTokens =
-          Number(info.last_token_usage.output_tokens || 0) +
-          Number(info.last_token_usage.reasoning_output_tokens || 0);
-        if (info.total_token_usage) {
-          prevTotalInput = Number(info.total_token_usage.input_tokens || prevTotalInput);
-          prevTotalCached = Number(info.total_token_usage.cached_input_tokens || prevTotalCached);
-          prevTotalOutput =
-            Number(info.total_token_usage.output_tokens || 0) +
-            Number(info.total_token_usage.reasoning_output_tokens || 0);
-        }
-      } else if (info.total_token_usage) {
+      if (info.total_token_usage) {
+        // Prefer monotonic deltas off total_token_usage so repeated heartbeat events
+        // echoing last_token_usage are never double-counted.
         const tIn = Number(info.total_token_usage.input_tokens || 0);
         const tCached = Number(info.total_token_usage.cached_input_tokens || 0);
         const tOut =
@@ -128,6 +117,12 @@ export function parseCodexJsonlContent(
         prevTotalInput = Math.max(prevTotalInput, tIn);
         prevTotalCached = Math.max(prevTotalCached, tCached);
         prevTotalOutput = Math.max(prevTotalOutput, tOut);
+      } else if (info.last_token_usage) {
+        rawInput = Number(info.last_token_usage.input_tokens || 0);
+        cachedInput = Number(info.last_token_usage.cached_input_tokens || 0);
+        outputTokens =
+          Number(info.last_token_usage.output_tokens || 0) +
+          Number(info.last_token_usage.reasoning_output_tokens || 0);
       }
 
       // OpenAI reports cached_input_tokens as a subset of input_tokens

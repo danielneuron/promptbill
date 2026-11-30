@@ -526,3 +526,98 @@ test("MCP JSON-RPC server initializes, lists 4 tools, scans demo usage & writes 
     assert.equal((xeroRes?.result as { isError?: boolean }).isError, true);
   });
 });
+
+test("Claude Code parser handles nested subagents/*.jsonl fallback repo and compaction iterations", () => {
+  const jsonl = JSON.stringify({
+    type: "assistant",
+    sessionId: "sess-parent",
+    requestId: "req-compact-1",
+    timestamp: "2026-11-29T12:00:00.000Z",
+    message: {
+      id: "msg-compact-1",
+      model: "claude-sonnet-4-6",
+      usage: {
+        input_tokens: 100,
+        output_tokens: 50,
+        cache_read_input_tokens: 200,
+        iterations: [
+          { input_tokens: 1200, output_tokens: 150, cache_creation_input_tokens: 4000, cache_read_input_tokens: 8000 },
+          { input_tokens: 300, output_tokens: 250, cache_creation_input_tokens: 0, cache_read_input_tokens: 12000 },
+        ],
+      },
+    },
+  });
+
+  const records = parseClaudeJsonlContent(
+    jsonl,
+    "/home/dev/.claude/projects/-home-dev-acme-payments/sess-parent/subagents/agent-1.jsonl",
+  );
+  assert.equal(records.length, 1);
+  assert.equal(records[0].repoName, "acme-payments");
+  assert.equal(records[0].inputTokens, 1500);
+  assert.equal(records[0].outputTokens, 400);
+  assert.equal(records[0].cacheWriteTokens, 4000);
+  assert.equal(records[0].cacheReadTokens, 20000);
+});
+
+test("Codex CLI parser ignores repeated heartbeat last_token_usage when total_token_usage is unchanged", () => {
+  const jsonl = [
+    JSON.stringify({
+      type: "session_meta",
+      timestamp: "2026-11-29T09:00:00.000Z",
+      payload: { id: "codex-hb", cwd: "/tmp/nonexistent/client-app", model: "gpt-5.2-codex" },
+    }),
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: "2026-11-29T09:01:00.000Z",
+      payload: {
+        type: "token_count",
+        info: {
+          last_token_usage: { input_tokens: 5000, cached_input_tokens: 1000, output_tokens: 600 },
+          total_token_usage: { input_tokens: 5000, cached_input_tokens: 1000, output_tokens: 600 },
+        },
+      },
+    }),
+    // Repeated heartbeat echoing the same last_token_usage and unchanged total_token_usage
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: "2026-11-29T09:01:05.000Z",
+      payload: {
+        type: "token_count",
+        info: {
+          last_token_usage: { input_tokens: 5000, cached_input_tokens: 1000, output_tokens: 600 },
+          total_token_usage: { input_tokens: 5000, cached_input_tokens: 1000, output_tokens: 600 },
+        },
+      },
+    }),
+  ].join("\n");
+
+  const records = parseCodexJsonlContent(jsonl, "/home/dev/.codex/sessions/codex-hb.jsonl");
+  assert.equal(records.length, 1);
+  assert.equal(records[0].inputTokens, 4000);
+  assert.equal(records[0].cacheReadTokens, 1000);
+  assert.equal(records[0].outputTokens, 600);
+});
+
+test("resolveRepoFromCwd persists origin mapping to repo-cache.json for deleted worktrees", async () => {
+  await withTempHome((tmpDir) => {
+    clearRepoCache();
+    const worktreeDir = path.join(tmpDir, "ephemeral-wt-42");
+    fs.mkdirSync(path.join(worktreeDir, ".git"), { recursive: true });
+    fs.writeFileSync(
+      path.join(worktreeDir, ".git", "config"),
+      '[remote "origin"]\n\turl = https://github.com/acme-corp/checkout-engine.git\n',
+      "utf8",
+    );
+
+    const first = resolveRepoFromCwd(worktreeDir);
+    assert.equal(first.repoName, "checkout-engine");
+
+    // Simulate PR merge & worktree deletion + fresh process (empty memory cache)
+    fs.rmSync(worktreeDir, { recursive: true, force: true });
+    clearRepoCache();
+
+    const afterDelete = resolveRepoFromCwd(worktreeDir);
+    assert.equal(afterDelete.repoName, "checkout-engine");
+  });
+});

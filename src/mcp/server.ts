@@ -14,7 +14,7 @@ import { scanUsage } from "../scanner/scan.js";
 import { loadSellerProfile } from "../storage/profiles.js";
 
 const SERVER_NAME = "promptbill";
-const SERVER_VERSION = "1.5.0";
+const SERVER_VERSION = "1.6.0";
 const SERVER_INSTRUCTIONS =
   "PromptBill is a 100% local-first AI coding cost attribution and client invoice server. Call promptbill_scan_usage first to discover repositories and spend across local Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, and imported CSV logs, use promptbill_repo_spend to estimate pass-through billing for a specific repository, then call promptbill_generate_invoice_pdf or promptbill_export_csv to produce client-ready PDF or accounting files locally.";
 

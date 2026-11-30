@@ -8,11 +8,11 @@
     "url": "https://github.com/danielneuron/promptbill",
     "source": "github"
   },
-  "version": "1.4.0",
+  "version": "1.6.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/danielneuron/promptbill:1.4.0",
+      "identifier": "ghcr.io/danielneuron/promptbill:1.6.0",
       "transport": {
         "type": "stdio"
       }

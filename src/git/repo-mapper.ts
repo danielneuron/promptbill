@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { getConfigDir } from "../pricing/models.js";
 
 export interface RepoResolution {
   repoName: string;
@@ -8,6 +9,45 @@ export interface RepoResolution {
 }
 
 const repoCache = new Map<string, RepoResolution>();
+let diskCacheLoadedDir: string | null = null;
+let diskCacheMap: Record<string, RepoResolution> = {};
+
+function getDiskCachePath(): string {
+  return path.join(getConfigDir(), "repo-cache.json");
+}
+
+function loadDiskCache(): Record<string, RepoResolution> {
+  const dir = getConfigDir();
+  if (diskCacheLoadedDir === dir) return diskCacheMap;
+  diskCacheLoadedDir = dir;
+  diskCacheMap = {};
+  try {
+    const file = path.join(dir, "repo-cache.json");
+    if (fs.existsSync(file)) {
+      const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        diskCacheMap = parsed as Record<string, RepoResolution>;
+      }
+    }
+  } catch {
+    diskCacheMap = {};
+  }
+  return diskCacheMap;
+}
+
+function persistDiskCacheEntry(normalizedCwd: string, res: RepoResolution): void {
+  try {
+    const cache = loadDiskCache();
+    const prev = cache[normalizedCwd];
+    if (prev && prev.repoName === res.repoName && prev.repoRoot === res.repoRoot) return;
+    cache[normalizedCwd] = res;
+    const file = getDiskCachePath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(cache, null, 2), "utf8");
+  } catch {
+    // Never fail scans on read-only environments
+  }
+}
 
 function parseGitRemoteName(gitDirPath: string): string | null {
   try {
@@ -71,9 +111,14 @@ export function resolveRepoFromCwd(cwd?: string, fallbackName = "unassigned"): R
     }
   }
 
-  const res: RepoResolution = foundRoot
-    ? { repoName: foundName || path.basename(foundRoot), repoRoot: foundRoot }
-    : { repoName: path.basename(normalized) || fallbackName };
+  let res: RepoResolution;
+  if (foundRoot) {
+    res = { repoName: foundName || path.basename(foundRoot), repoRoot: foundRoot };
+    persistDiskCacheEntry(normalized, res);
+  } else {
+    const persisted = loadDiskCache()[normalized];
+    res = persisted ?? { repoName: path.basename(normalized) || fallbackName };
+  }
 
   repoCache.set(normalized, res);
   return res;
@@ -127,4 +172,6 @@ export function getSanitizedCommitHint(repoRoot: string | undefined, date: strin
 
 export function clearRepoCache(): void {
   repoCache.clear();
+  diskCacheLoadedDir = null;
+  diskCacheMap = {};
 }
