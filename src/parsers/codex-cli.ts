@@ -67,6 +67,7 @@ export function parseCodexJsonlContent(
   let prevTotalInput = 0;
   let prevTotalCached = 0;
   let prevTotalOutput = 0;
+  let prevTotalReasoning = 0;
   let eventIndex = 0;
 
   for (const rawLine of content.split(/\r?\n/)) {
@@ -102,27 +103,28 @@ export function parseCodexJsonlContent(
       let rawInput = 0;
       let cachedInput = 0;
       let outputTokens = 0;
+      let reasoningTokens = 0;
 
       if (info.total_token_usage) {
         // Prefer monotonic deltas off total_token_usage so repeated heartbeat events
         // echoing last_token_usage are never double-counted.
         const tIn = Number(info.total_token_usage.input_tokens || 0);
         const tCached = Number(info.total_token_usage.cached_input_tokens || 0);
-        const tOut =
-          Number(info.total_token_usage.output_tokens || 0) +
-          Number(info.total_token_usage.reasoning_output_tokens || 0);
+        const tReason = Number(info.total_token_usage.reasoning_output_tokens || 0);
+        const tOut = Number(info.total_token_usage.output_tokens || 0) + tReason;
         rawInput = Math.max(0, tIn - prevTotalInput);
         cachedInput = Math.max(0, tCached - prevTotalCached);
         outputTokens = Math.max(0, tOut - prevTotalOutput);
+        reasoningTokens = Math.max(0, tReason - prevTotalReasoning);
         prevTotalInput = Math.max(prevTotalInput, tIn);
         prevTotalCached = Math.max(prevTotalCached, tCached);
         prevTotalOutput = Math.max(prevTotalOutput, tOut);
+        prevTotalReasoning = Math.max(prevTotalReasoning, tReason);
       } else if (info.last_token_usage) {
         rawInput = Number(info.last_token_usage.input_tokens || 0);
         cachedInput = Number(info.last_token_usage.cached_input_tokens || 0);
-        outputTokens =
-          Number(info.last_token_usage.output_tokens || 0) +
-          Number(info.last_token_usage.reasoning_output_tokens || 0);
+        reasoningTokens = Number(info.last_token_usage.reasoning_output_tokens || 0);
+        outputTokens = Number(info.last_token_usage.output_tokens || 0) + reasoningTokens;
       }
 
       // OpenAI reports cached_input_tokens as a subset of input_tokens
@@ -160,6 +162,7 @@ export function parseCodexJsonlContent(
         sessionId,
         inputTokens: nonCachedInput,
         outputTokens,
+        reasoningTokens,
         cacheWriteTokens: 0,
         cacheReadTokens: cachedInput,
         costUsd,

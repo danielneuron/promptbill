@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   activatePolarLicense,
+  aggregateRecords,
   buildInvoiceDocument,
   calculateTokenCostUsd,
   clearRepoCache,
@@ -620,4 +621,71 @@ test("resolveRepoFromCwd persists origin mapping to repo-cache.json for deleted 
     const afterDelete = resolveRepoFromCwd(worktreeDir);
     assert.equal(afterDelete.repoName, "checkout-engine");
   });
+});
+
+test("Gemini CLI thoughts and Codex reasoning_output_tokens are tracked separately in scan & invoice line items", () => {
+  const gemJson = JSON.stringify({
+    sessionId: "gem-reason-1",
+    cwd: "/tmp/nonexistent/reasoning-app",
+    startTime: "2026-12-03T10:00:00.000Z",
+    messages: [
+      {
+        id: "m1",
+        timestamp: "2026-12-03T10:01:00.000Z",
+        model: "gemini-2.5-pro",
+        tokens: { input: 30_000, cached: 10_000, output: 1_500, thoughts: 21_600 },
+      },
+    ],
+  });
+  const gemRecs = parseGeminiSessionContent(gemJson, "/home/dev/.gemini/tmp/x/chats/session-r.json");
+  assert.equal(gemRecs.length, 1);
+  assert.equal(gemRecs[0].reasoningTokens, 21_600);
+  assert.equal(gemRecs[0].outputTokens, 23_100);
+
+  const codexJsonl = [
+    JSON.stringify({
+      type: "session_meta",
+      timestamp: "2026-12-03T10:00:00.000Z",
+      payload: { id: "codex-r1", cwd: "/tmp/nonexistent/reasoning-app", model: "gpt-5.2-codex" },
+    }),
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: "2026-12-03T10:02:00.000Z",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: { input_tokens: 10_000, cached_input_tokens: 4_000, output_tokens: 500, reasoning_output_tokens: 4_000 },
+        },
+      },
+    }),
+    JSON.stringify({
+      type: "event_msg",
+      timestamp: "2026-12-03T10:03:00.000Z",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: { input_tokens: 14_000, cached_input_tokens: 6_000, output_tokens: 900, reasoning_output_tokens: 6_500 },
+        },
+      },
+    }),
+  ].join("\n");
+  const codexRecs = parseCodexJsonlContent(codexJsonl, "/home/dev/.codex/sessions/codex-r1.jsonl");
+  assert.equal(codexRecs.length, 2);
+  assert.equal(codexRecs[0].reasoningTokens, 4_000);
+  assert.equal(codexRecs[1].reasoningTokens, 2_500);
+
+  const agg = aggregateRecords([...gemRecs, ...codexRecs], { isDemo: false });
+  assert.equal(agg.totalReasoningTokens, 28_100);
+  assert.ok(agg.totalReasoningCostUsd > 0);
+  assert.equal(agg.repos[0].reasoningTokens, 28_100);
+  assert.ok(agg.repos[0].reasoningCostUsd > 0);
+
+  const inv = buildInvoiceDocument({
+    scan: agg,
+    seller: { name: "Test Studio" },
+    client: { name: "Client Co" },
+    isPro: true,
+  });
+  const aiLine = inv.lineItems.find((li) => li.category === "ai-compute");
+  assert.ok(aiLine?.detail?.includes("Reasoning:"));
 });

@@ -1,6 +1,6 @@
 {
   "name": "promptbill",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Local-first AI coding cost attribution per Git repository and client invoice PDF/Xero/QuickBooks generator for Codex CLI, Claude Code, Gemini CLI, Cline, and Roo Code.",
   "author": {
     "name": "danielneuron",

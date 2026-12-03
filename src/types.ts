@@ -22,6 +22,7 @@ export interface UsageRecord {
   sessionId?: string;
   inputTokens: number;
   outputTokens: number;
+  reasoningTokens?: number;
   cacheWriteTokens: number;
   cacheReadTokens: number;
   costUsd: number;
@@ -42,6 +43,8 @@ export interface RepoSummary {
   requests: number;
   inputTokens: number;
   outputTokens: number;
+  reasoningTokens: number;
+  reasoningCostUsd: number;
   cacheWriteTokens: number;
   cacheReadTokens: number;
   totalTokens: number;
@@ -73,6 +76,8 @@ export interface ScanResult {
   toDate?: string;
   totalCostUsd: number;
   totalTokens: number;
+  totalReasoningTokens: number;
+  totalReasoningCostUsd: number;
   totalRequests: number;
   totalSessions: number;
   repos: RepoSummary[];

@@ -38,6 +38,7 @@ interface SeedRow {
   sessionId: string;
   input: number;
   output: number;
+  reasoning?: number;
   cacheWrite: number;
   cacheRead: number;
 }
@@ -45,15 +46,15 @@ interface SeedRow {
 const DEMO_SEEDS: SeedRow[] = [
   { daysAgo: 18, provider: "claude-code", model: "claude-sonnet-4-6", repoName: "acme-payments-api", sessionId: "sess-a1", input: 420_000, output: 118_000, cacheWrite: 680_000, cacheRead: 4_200_000 },
   { daysAgo: 16, provider: "claude-code", model: "claude-opus-4-6", repoName: "acme-payments-api", sessionId: "sess-a2", input: 280_000, output: 96_000, cacheWrite: 410_000, cacheRead: 3_100_000 },
-  { daysAgo: 14, provider: "codex-cli", model: "gpt-5.2-codex", repoName: "acme-web-portal", sessionId: "sess-a3", input: 510_000, output: 145_000, cacheWrite: 0, cacheRead: 1_900_000 },
+  { daysAgo: 14, provider: "codex-cli", model: "gpt-5.2-codex", repoName: "acme-web-portal", sessionId: "sess-a3", input: 510_000, output: 145_000, reasoning: 58_000, cacheWrite: 0, cacheRead: 1_900_000 },
   { daysAgo: 12, provider: "claude-code", model: "claude-sonnet-4-6", repoName: "acme-web-portal", sessionId: "sess-a4", input: 390_000, output: 104_000, cacheWrite: 520_000, cacheRead: 3_600_000 },
   { daysAgo: 10, provider: "claude-code", model: "claude-opus-4-6", repoName: "northstar-fhir-sync", sessionId: "sess-n1", input: 610_000, output: 182_000, cacheWrite: 740_000, cacheRead: 5_400_000 },
-  { daysAgo: 8, provider: "codex-cli", model: "gpt-5.2-codex", repoName: "northstar-fhir-sync", sessionId: "sess-n2", input: 440_000, output: 130_000, cacheWrite: 0, cacheRead: 2_300_000 },
+  { daysAgo: 8, provider: "codex-cli", model: "gpt-5.2-codex", repoName: "northstar-fhir-sync", sessionId: "sess-n2", input: 440_000, output: 130_000, reasoning: 52_000, cacheWrite: 0, cacheRead: 2_300_000 },
   { daysAgo: 6, provider: "openrouter-csv", model: "claude-sonnet-4-6", repoName: "acme-payments-api", sessionId: "sess-a5", input: 330_000, output: 88_000, cacheWrite: 290_000, cacheRead: 2_100_000 },
   { daysAgo: 4, provider: "claude-code", model: "claude-sonnet-4-6", repoName: "acme-payments-api", sessionId: "sess-a6", input: 485_000, output: 142_000, cacheWrite: 640_000, cacheRead: 4_850_000 },
   { daysAgo: 3, provider: "claude-code", model: "claude-haiku-4-5", repoName: "internal-dotfiles", sessionId: "sess-i1", input: 190_000, output: 44_000, cacheWrite: 120_000, cacheRead: 850_000 },
-  { daysAgo: 2, provider: "codex-cli", model: "gpt-5.3-codex", repoName: "acme-web-portal", sessionId: "sess-a7", input: 360_000, output: 112_000, cacheWrite: 0, cacheRead: 1_750_000 },
-  { daysAgo: 1, provider: "claude-code", model: "claude-opus-4-6", repoName: "northstar-fhir-sync", sessionId: "sess-n3", input: 310_000, output: 92_000, cacheWrite: 460_000, cacheRead: 3_250_000 },
+  { daysAgo: 2, provider: "codex-cli", model: "gpt-5.3-codex", repoName: "acme-web-portal", sessionId: "sess-a7", input: 360_000, output: 112_000, reasoning: 44_000, cacheWrite: 0, cacheRead: 1_750_000 },
+  { daysAgo: 1, provider: "gemini-cli", model: "gemini-2.5-pro", repoName: "northstar-fhir-sync", sessionId: "sess-n3", input: 310_000, output: 92_000, reasoning: 38_000, cacheWrite: 0, cacheRead: 3_250_000 },
 ];
 
 export function buildDemoUsageRecords(referenceDate = new Date()): UsageRecord[] {
@@ -79,6 +80,7 @@ export function buildDemoUsageRecords(referenceDate = new Date()): UsageRecord[]
       sessionId: seed.sessionId,
       inputTokens: seed.input,
       outputTokens: seed.output,
+      reasoningTokens: seed.reasoning ?? 0,
       cacheWriteTokens: seed.cacheWrite,
       cacheReadTokens: seed.cacheRead,
       costUsd,

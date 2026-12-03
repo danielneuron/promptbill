@@ -68,7 +68,8 @@ export function parseGeminiSessionContent(
     if (!msg?.tokens) continue;
     const rawInput = Number(msg.tokens.input || 0);
     const cached = Number(msg.tokens.cached || 0);
-    const output = Number(msg.tokens.output || 0) + Number(msg.tokens.thoughts || 0);
+    const thoughts = Number(msg.tokens.thoughts || 0);
+    const output = Number(msg.tokens.output || 0) + thoughts;
     const nonCachedInput = Math.max(0, rawInput - cached);
     if (nonCachedInput + cached + output <= 0) continue;
 
@@ -103,6 +104,7 @@ export function parseGeminiSessionContent(
       sessionId,
       inputTokens: nonCachedInput,
       outputTokens: output,
+      reasoningTokens: thoughts,
       cacheWriteTokens: 0,
       cacheReadTokens: cached,
       costUsd,

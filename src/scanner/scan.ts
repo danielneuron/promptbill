@@ -4,7 +4,7 @@ import { scanClineLogs } from "../parsers/cline.js";
 import { scanCodexLogs } from "../parsers/codex-cli.js";
 import { loadImportedRecords } from "../parsers/csv-importer.js";
 import { scanGeminiCliLogs } from "../parsers/gemini-cli.js";
-import { loadCustomPricing } from "../pricing/models.js";
+import { loadCustomPricing, resolveModelPricing } from "../pricing/models.js";
 import type {
   DailySummary,
   ModelSummary,
@@ -29,7 +29,13 @@ export interface ScanOptions {
 
 export function aggregateRecords(
   records: UsageRecord[],
-  meta: { isDemo: boolean; fromDate?: string; toDate?: string; warnings?: string[] },
+  meta: {
+    isDemo: boolean;
+    fromDate?: string;
+    toDate?: string;
+    warnings?: string[];
+    customPricing?: Record<string, import("../types.js").ModelPricing>;
+  },
 ): ScanResult {
   const repoMap = new Map<
     string,
@@ -41,12 +47,21 @@ export function aggregateRecords(
 
   let totalCostUsd = 0;
   let totalTokens = 0;
+  let totalReasoningTokens = 0;
+  let totalReasoningCostUsd = 0;
 
   for (const rec of records) {
     const recTokens =
       rec.inputTokens + rec.outputTokens + rec.cacheWriteTokens + rec.cacheReadTokens;
+    const recReasoning = Math.max(0, Number(rec.reasoningTokens || 0));
+    const recReasoningCost =
+      recReasoning > 0
+        ? (recReasoning / 1_000_000) * resolveModelPricing(rec.model, meta.customPricing).pricing.outputPerMillion
+        : 0;
     totalCostUsd += rec.costUsd;
     totalTokens += recTokens;
+    totalReasoningTokens += recReasoning;
+    totalReasoningCostUsd += recReasoningCost;
     if (rec.sessionId) allSessions.add(`${rec.provider}:${rec.sessionId}`);
 
     // Repo aggregation
@@ -59,6 +74,8 @@ export function aggregateRecords(
         requests: 0,
         inputTokens: 0,
         outputTokens: 0,
+        reasoningTokens: 0,
+        reasoningCostUsd: 0,
         cacheWriteTokens: 0,
         cacheReadTokens: 0,
         totalTokens: 0,
@@ -77,6 +94,8 @@ export function aggregateRecords(
     rs.requests += 1;
     rs.inputTokens += rec.inputTokens;
     rs.outputTokens += rec.outputTokens;
+    rs.reasoningTokens += recReasoning;
+    rs.reasoningCostUsd += recReasoningCost;
     rs.cacheWriteTokens += rec.cacheWriteTokens;
     rs.cacheReadTokens += rec.cacheReadTokens;
     rs.totalTokens += recTokens;
@@ -115,6 +134,7 @@ export function aggregateRecords(
       providers: Array.from(providerSet).sort(),
       models: Array.from(modelSet).sort(),
       costUsd: Math.round(rest.costUsd * 10_000) / 10_000,
+      reasoningCostUsd: Math.round(rest.reasoningCostUsd * 10_000) / 10_000,
     }))
     .sort((a, b) => b.costUsd - a.costUsd);
 
@@ -133,6 +153,8 @@ export function aggregateRecords(
     toDate: meta.toDate,
     totalCostUsd: Math.round(totalCostUsd * 10_000) / 10_000,
     totalTokens,
+    totalReasoningTokens,
+    totalReasoningCostUsd: Math.round(totalReasoningCostUsd * 10_000) / 10_000,
     totalRequests: records.length,
     totalSessions: allSessions.size,
     repos,
@@ -154,10 +176,11 @@ export function scanUsage(options: ScanOptions = {}): ScanResult {
   }
 
   let rawRecords: UsageRecord[];
+  let customPricing: Record<string, import("../types.js").ModelPricing> | undefined;
   if (options.demo) {
     rawRecords = buildDemoUsageRecords();
   } else {
-    const customPricing = loadCustomPricing();
+    customPricing = loadCustomPricing();
     const claude = scanClaudeCodeLogs(options.claudeDirs, customPricing);
     const codex = scanCodexLogs(options.codexDirs, customPricing);
     const gemini = scanGeminiCliLogs(options.geminiDirs, customPricing);
@@ -187,6 +210,7 @@ export function scanUsage(options: ScanOptions = {}): ScanResult {
     fromDate,
     toDate,
     warnings,
+    customPricing,
   });
 }
 

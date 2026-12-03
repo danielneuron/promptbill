@@ -88,9 +88,11 @@ export function buildInvoiceDocument(input: BuildInvoiceInput): InvoiceDocument 
     const converted = round2(repo.costUsd * exchangeRate);
     aiBaseTotal += converted;
     const modelList = repo.models.slice(0, 3).join(", ");
+    const reasoningTag =
+      repo.reasoningTokens > 0 ? ` | Reasoning: ${formatTokensCompact(repo.reasoningTokens)}` : "";
     lineItems.push({
       description: `AI Compute Pass-Through — ${repo.repoName}`,
-      detail: `${repo.sessions} sessions | ${formatTokensCompact(repo.totalTokens)} | Models: ${modelList}`,
+      detail: `${repo.sessions} sessions | ${formatTokensCompact(repo.totalTokens)}${reasoningTag} | Models: ${modelList}`,
       quantity: formatTokensCompact(repo.totalTokens),
       unitPrice: converted,
       amount: converted,

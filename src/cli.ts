@@ -89,7 +89,7 @@ function padLeft(s: string, len: number): string {
 
 function printHelp(): void {
   const { checkoutUrl, agencyCheckoutUrl } = getPolarConfig();
-  console.log(`PromptBill v1.6.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
+  console.log(`PromptBill v1.7.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
 
 Usage:
   promptbill scan [--days 30] [--repo <name>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json] [--demo]
@@ -114,7 +114,7 @@ Agency Team ($49 one-time, 25 machines + team rollup): ${agencyCheckoutUrl}`);
 async function main(): Promise<void> {
   const { command, positionals, flags } = parseArgv(process.argv.slice(2));
   if (flags.version) {
-    console.log("promptbill 1.6.0");
+    console.log("promptbill 1.7.0");
     return;
   }
   if (flags.help || command === "help") {
@@ -164,6 +164,18 @@ async function main(): Promise<void> {
           14,
         )} ${padLeft(`$${scan.totalCostUsd.toFixed(2)}`, 12)}`,
       );
+      if (scan.totalReasoningTokens > 0) {
+        const sharePct =
+          scan.totalCostUsd > 0
+            ? ((scan.totalReasoningCostUsd / scan.totalCostUsd) * 100).toFixed(1)
+            : "0.0";
+        console.log(
+          `${padRight("  └─ Reasoning / Thoughts", 28)} ${padLeft("", 6)} ${padLeft(
+            scan.totalReasoningTokens.toLocaleString("en-US"),
+            14,
+          )} ${padLeft(`$${scan.totalReasoningCostUsd.toFixed(2)}`, 12)}  (${sharePct}% of total spend)`,
+        );
+      }
     }
     for (const w of scan.warnings) console.log(`\nNote: ${w}`);
     console.log(`\nTip: Run \`promptbill ui${isDemo ? " --demo" : ""}\` to build & download a client PDF invoice.\n`);
