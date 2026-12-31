@@ -66,7 +66,7 @@ promptbill activate PBILL-XXXX-XXXX-XXXX   # or PBAGY-XXXX-XXXX-XXXX for Agency
 ### VS Code / Cursor / Windsurf / VSCodium Extension
 Download the prebuilt zero-dependency `.vsix` (47 KB) from [GitHub Releases](https://github.com/danielneuron/promptbill/releases/latest) to see live 30-day AI spend per workspace repo in your status bar & sidebar:
 ```bash
-code --install-extension promptbill-1.6.0.vsix   # or cursor --install-extension ...
+code --install-extension promptbill-1.8.0.vsix   # or cursor --install-extension ...
 ```
 
 ---
