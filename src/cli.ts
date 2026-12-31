@@ -7,6 +7,12 @@ import {
   exportRepoSummaryCsv,
   exportXeroInvoiceCsv,
 } from "./export/accounting.js";
+import {
+  inspectWorktrees,
+  installWorktreeHook,
+  pruneWorktreeMappings,
+  recordWorktreeMapping,
+} from "./git/repo-mapper.js";
 import { buildInvoiceDocument } from "./invoice/builder.js";
 import {
   activatePolarLicense,
@@ -89,13 +95,17 @@ function padLeft(s: string, len: number): string {
 
 function printHelp(): void {
   const { checkoutUrl, agencyCheckoutUrl } = getPolarConfig();
-  console.log(`PromptBill v1.7.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
+  console.log(`PromptBill v1.8.0 — Local-First AI Coding Cost Attribution & Client Invoice Studio
 
 Usage:
-  promptbill scan [--days 30] [--repo <name>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json] [--demo]
+  promptbill scan [--days 30] [--repo <name>] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--orphan-minutes 45] [--json] [--demo]
   promptbill merge <scan1.json> <scan2.json> [...] [--out merged.json] [--repos "r1,r2"]
   promptbill ui [--port 4319] [--demo]
   promptbill mcp
+  promptbill worktree record [dir] [--json]
+  promptbill worktree status [--orphan-minutes 45] [--json]
+  promptbill worktree install-hook [repo-dir]
+  promptbill worktree prune [--days 30]
   promptbill invoice --client "<name>" [--from-scan merged.json] [--repos "r1,r2"] [--hours 10 --rate 125]
                      [--markup 15] [--tax 10] [--currency USD|AUD|EUR|GBP] [--fx 1.0] [--audit] [--out invoice.pdf] [--demo]
   promptbill export --format csv|xero|quickbooks|json [--from-scan merged.json] [--client "<name>"] [--repos "r1,r2"] [--out file] [--demo]
@@ -114,7 +124,7 @@ Agency Team ($49 one-time, 25 machines + team rollup): ${agencyCheckoutUrl}`);
 async function main(): Promise<void> {
   const { command, positionals, flags } = parseArgv(process.argv.slice(2));
   if (flags.version) {
-    console.log("promptbill 1.7.0");
+    console.log("promptbill 1.8.0");
     return;
   }
   if (flags.help || command === "help") {
@@ -178,7 +188,85 @@ async function main(): Promise<void> {
       }
     }
     for (const w of scan.warnings) console.log(`\nNote: ${w}`);
+    const orphanMinutes = numFlag(flags, "orphan-minutes", 45);
+    const staleOrphans = inspectWorktrees({ orphanMinutes }).filter((wt) => wt.state === "stale_orphan");
+    if (staleOrphans.length > 0) {
+      console.log(
+        `\nWarning: ${staleOrphans.length} stale/orphan worktree(s) still on disk (>= ${orphanMinutes}m idle). Run "promptbill worktree status" before billing.`,
+      );
+    }
     console.log(`\nTip: Run \`promptbill ui${isDemo ? " --demo" : ""}\` to build & download a client PDF invoice.\n`);
+    return;
+  }
+
+  if (command === "worktree") {
+    const sub = positionals[0] || "status";
+    if (sub === "record") {
+      const targetDir = positionals[1] || strFlag(flags, "dir") || process.cwd();
+      const rec = recordWorktreeMapping(targetDir);
+      if (!rec) {
+        console.error(`No Git repository found at or above "${path.resolve(targetDir)}".`);
+        process.exitCode = 1;
+        return;
+      }
+      if (flags.json) {
+        console.log(JSON.stringify(rec, null, 2));
+      } else {
+        console.log(
+          `Recorded worktree mapping: ${rec.normalizedCwd} -> ${rec.repoName}${rec.branch ? ` (${rec.branch})` : ""}`,
+        );
+      }
+      return;
+    }
+    if (sub === "status") {
+      const orphanMinutes = numFlag(flags, "orphan-minutes", 45);
+      const entries = inspectWorktrees({ orphanMinutes });
+      if (flags.json) {
+        console.log(JSON.stringify(entries, null, 2));
+        return;
+      }
+      if (entries.length === 0) {
+        console.log("No recorded worktree mappings. Run `promptbill worktree install-hook` inside a Git repo.");
+        return;
+      }
+      console.log(
+        `${padRight("STATE", 15)} ${padRight("REPO", 24)} ${padLeft("IDLE(m)", 8)}  PATH`,
+      );
+      console.log("-".repeat(86));
+      for (const e of entries) {
+        console.log(
+          `${padRight(e.state, 15)} ${padRight(e.repoName, 24)} ${padLeft(String(e.idleMinutes), 8)}  ${e.normalizedCwd}`,
+        );
+      }
+      return;
+    }
+    if (sub === "install-hook") {
+      const targetDir = positionals[1] || strFlag(flags, "dir") || process.cwd();
+      const res = installWorktreeHook(targetDir);
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else if (res.alreadyPresent) {
+        console.log(`PromptBill post-checkout hook already installed at ${res.hookPath}`);
+      } else {
+        console.log(`Installed PromptBill post-checkout hook at ${res.hookPath}`);
+      }
+      return;
+    }
+    if (sub === "prune") {
+      const days = numFlag(flags, "days", 30);
+      const prunedOnly = !Boolean(flags.all);
+      const res = pruneWorktreeMappings({ olderThanDays: days, prunedOnly });
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(
+          `Pruned ${res.removed} worktree mapping(s) (${res.kept} kept; olderThanDays=${days}, prunedOnly=${prunedOnly}).`,
+        );
+      }
+      return;
+    }
+    console.error(`Unknown worktree subcommand "${sub}". Use record, status, install-hook, or prune.`);
+    process.exitCode = 1;
     return;
   }
 

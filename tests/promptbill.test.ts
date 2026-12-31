@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,12 +17,16 @@ import {
   generateInvoicePdf,
   getLocalLicenseState,
   handleMcpRequest,
+  inspectWorktrees,
+  installWorktreeHook,
   mergeScanResults,
   parseClaudeJsonlContent,
   parseClineUiMessagesContent,
   parseCodexJsonlContent,
   parseGeminiSessionContent,
   parseUsageCsv,
+  pruneWorktreeMappings,
+  recordWorktreeMapping,
   resolveRepoFromCwd,
   saveClient,
   scanClineLogs,
@@ -688,4 +693,222 @@ test("Gemini CLI thoughts and Codex reasoning_output_tokens are tracked separate
   });
   const aiLine = inv.lineItems.find((li) => li.category === "ai-compute");
   assert.ok(aiLine?.detail?.includes("Reasoning:"));
+});
+
+test("recordWorktreeMapping writes atomic SHA-keyed files across 8 concurrent worktrees", async () => {
+  await withTempHome(async (tmpDir) => {
+    clearRepoCache();
+    const dirs: string[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      const wt = path.join(tmpDir, `wt-${i}`);
+      fs.mkdirSync(path.join(wt, ".git"), { recursive: true });
+      fs.writeFileSync(
+        path.join(wt, ".git", "config"),
+        `[remote "origin"]\n\turl = https://github.com/acme/service-${i}.git\n`,
+        "utf8",
+      );
+      fs.writeFileSync(path.join(wt, ".git", "HEAD"), `ref: refs/heads/task-${i}\n`, "utf8");
+      dirs.push(wt);
+    }
+
+    const records = await Promise.all(
+      dirs.map((d) => Promise.resolve().then(() => recordWorktreeMapping(d))),
+    );
+    assert.equal(records.length, 8);
+    assert.ok(records.every((r) => r !== null));
+
+    const mapDir = path.join(tmpDir, "worktree-map");
+    const files = fs.readdirSync(mapDir);
+    assert.equal(files.filter((f) => f.endsWith(".tmp")).length, 0);
+    const jsonFiles = files.filter((f) => f.endsWith(".json"));
+    assert.equal(jsonFiles.length, 8);
+
+    const seenRepos = new Set<string>();
+    for (const f of jsonFiles) {
+      const parsed = JSON.parse(fs.readFileSync(path.join(mapDir, f), "utf8"));
+      assert.ok(parsed.repoName.startsWith("service-"));
+      assert.ok(parsed.branch.startsWith("task-"));
+      assert.ok(parsed.createdAt);
+      assert.ok(parsed.updatedAt);
+      seenRepos.add(parsed.repoName);
+    }
+    assert.equal(seenRepos.size, 8);
+
+    // Calling again preserves createdAt
+    const firstBefore = records[0]!;
+    await new Promise((r) => setTimeout(r, 15));
+    const again = recordWorktreeMapping(dirs[0]);
+    assert.equal(again?.createdAt, firstBefore.createdAt);
+    clearRepoCache();
+  });
+});
+
+test("resolveRepoFromCwd resolves deleted worktree nested subdirectory via worktree-map longest prefix", async () => {
+  await withTempHome((tmpDir) => {
+    clearRepoCache();
+    const wt = path.join(tmpDir, "ephemeral-wt-nested");
+    const nested = path.join(wt, "packages", "api", "src");
+    fs.mkdirSync(path.join(wt, ".git"), { recursive: true });
+    fs.mkdirSync(nested, { recursive: true });
+    fs.writeFileSync(
+      path.join(wt, ".git", "config"),
+      '[remote "origin"]\n\turl = git@github.com:acme-corp/billing-core.git\n',
+      "utf8",
+    );
+
+    const rec = recordWorktreeMapping(wt);
+    assert.equal(rec?.repoName, "billing-core");
+
+    fs.rmSync(wt, { recursive: true, force: true });
+    clearRepoCache();
+
+    const exactRes = resolveRepoFromCwd(wt);
+    const nestedRes = resolveRepoFromCwd(nested);
+    assert.equal(exactRes.repoName, "billing-core");
+    assert.equal(nestedRes.repoName, "billing-core");
+    assert.equal(nestedRes.repoRoot, wt);
+    clearRepoCache();
+  });
+});
+
+test("inspectWorktrees classifies active, stale_orphan, and pruned_mapped entries accurately", async () => {
+  await withTempHome((tmpDir) => {
+    clearRepoCache();
+    const activeWt = path.join(tmpDir, "wt-active");
+    const orphanWt = path.join(tmpDir, "wt-orphan");
+    const prunedWt = path.join(tmpDir, "wt-pruned");
+
+    for (const [wt, name] of [
+      [activeWt, "active-repo"],
+      [orphanWt, "orphan-repo"],
+      [prunedWt, "pruned-repo"],
+    ] as const) {
+      fs.mkdirSync(path.join(wt, ".git"), { recursive: true });
+      fs.writeFileSync(
+        path.join(wt, ".git", "config"),
+        `[remote "origin"]\n\turl = https://github.com/acme/${name}.git\n`,
+        "utf8",
+      );
+      recordWorktreeMapping(wt);
+    }
+
+    // Backdate orphan worktree dir, .git, and map timestamps by 60 minutes
+    const nowMs = Date.now();
+    const oldMs = nowMs - 60 * 60_000;
+    const oldIso = new Date(oldMs).toISOString();
+    const oldDate = new Date(oldMs);
+    fs.utimesSync(path.join(orphanWt, ".git"), oldDate, oldDate);
+    fs.utimesSync(orphanWt, oldDate, oldDate);
+
+    const mapDir = path.join(tmpDir, "worktree-map");
+    for (const f of fs.readdirSync(mapDir)) {
+      const full = path.join(mapDir, f);
+      const parsed = JSON.parse(fs.readFileSync(full, "utf8"));
+      if (parsed.repoName === "orphan-repo") {
+        parsed.createdAt = oldIso;
+        parsed.updatedAt = oldIso;
+        fs.writeFileSync(full, JSON.stringify(parsed, null, 2) + "\n", "utf8");
+      }
+    }
+
+    // Remove pruned worktree from disk
+    fs.rmSync(prunedWt, { recursive: true, force: true });
+    clearRepoCache();
+
+    const statuses = inspectWorktrees({ orphanMinutes: 45, nowMs });
+    const byName = new Map(statuses.map((s) => [s.repoName, s]));
+    assert.equal(byName.get("active-repo")?.state, "active");
+    assert.equal(byName.get("orphan-repo")?.state, "stale_orphan");
+    assert.ok((byName.get("orphan-repo")?.idleMinutes ?? 0) >= 60);
+    assert.equal(byName.get("pruned-repo")?.state, "pruned_mapped");
+    assert.equal(byName.get("pruned-repo")?.existsOnDisk, false);
+    clearRepoCache();
+  });
+});
+
+test("installWorktreeHook installs into shared git common dir, preserves existing hook, and is idempotent", async () => {
+  await withTempHome((tmpDir) => {
+    clearRepoCache();
+    const mainRepo = path.join(tmpDir, "main-repo");
+    const linkedWt = path.join(tmpDir, "linked-wt");
+    fs.mkdirSync(mainRepo, { recursive: true });
+
+    execFileSync("git", ["init", mainRepo], { stdio: "ignore" });
+    execFileSync("git", ["-C", mainRepo, "config", "user.email", "test@example.com"], { stdio: "ignore" });
+    execFileSync("git", ["-C", mainRepo, "config", "user.name", "Test User"], { stdio: "ignore" });
+    execFileSync("git", ["-C", mainRepo, "remote", "add", "origin", "https://github.com/acme/shared-hook.git"], {
+      stdio: "ignore",
+    });
+    fs.writeFileSync(path.join(mainRepo, "README.md"), "# test\n", "utf8");
+    execFileSync("git", ["-C", mainRepo, "add", "README.md"], { stdio: "ignore" });
+    execFileSync("git", ["-C", mainRepo, "commit", "-m", "init"], { stdio: "ignore" });
+    execFileSync("git", ["-C", mainRepo, "worktree", "add", "-b", "child-task", linkedWt], { stdio: "ignore" });
+
+    const existingHookPath = path.join(mainRepo, ".git", "hooks", "post-checkout");
+    fs.writeFileSync(existingHookPath, "#!/bin/sh\necho existing-hook\n", "utf8");
+
+    const first = installWorktreeHook(linkedWt);
+    assert.equal(first.installed, true);
+    assert.equal(first.alreadyPresent, false);
+    assert.equal(first.hookPath, existingHookPath);
+
+    const content = fs.readFileSync(existingHookPath, "utf8");
+    assert.ok(content.includes("echo existing-hook"));
+    assert.ok(content.includes("# >>> promptbill worktree hook >>>"));
+    assert.ok(content.includes('promptbill worktree record "$PWD"'));
+
+    const second = installWorktreeHook(mainRepo);
+    assert.equal(second.installed, false);
+    assert.equal(second.alreadyPresent, true);
+
+    const rec = recordWorktreeMapping(linkedWt);
+    assert.equal(rec?.repoName, "shared-hook");
+    assert.equal(rec?.branch, "child-task");
+    assert.equal(rec?.commonDir, path.join(mainRepo, ".git"));
+    clearRepoCache();
+  });
+});
+
+test("pruneWorktreeMappings removes old pruned_mapped entries while keeping active worktrees", async () => {
+  await withTempHome((tmpDir) => {
+    clearRepoCache();
+    const activeWt = path.join(tmpDir, "wt-keep");
+    const oldPrunedWt = path.join(tmpDir, "wt-old-pruned");
+    for (const [wt, name] of [
+      [activeWt, "keep-repo"],
+      [oldPrunedWt, "old-pruned-repo"],
+    ] as const) {
+      fs.mkdirSync(path.join(wt, ".git"), { recursive: true });
+      fs.writeFileSync(
+        path.join(wt, ".git", "config"),
+        `[remote "origin"]\n\turl = https://github.com/acme/${name}.git\n`,
+        "utf8",
+      );
+      recordWorktreeMapping(wt);
+    }
+
+    const nowMs = Date.now();
+    const oldIso = new Date(nowMs - 45 * 86_400_000).toISOString();
+    const mapDir = path.join(tmpDir, "worktree-map");
+    for (const f of fs.readdirSync(mapDir)) {
+      const full = path.join(mapDir, f);
+      const parsed = JSON.parse(fs.readFileSync(full, "utf8"));
+      parsed.createdAt = oldIso;
+      parsed.updatedAt = oldIso;
+      fs.writeFileSync(full, JSON.stringify(parsed, null, 2) + "\n", "utf8");
+    }
+    fs.utimesSync(path.join(activeWt, ".git"), new Date(nowMs - 45 * 86_400_000), new Date(nowMs - 45 * 86_400_000));
+    fs.utimesSync(activeWt, new Date(nowMs - 45 * 86_400_000), new Date(nowMs - 45 * 86_400_000));
+    fs.rmSync(oldPrunedWt, { recursive: true, force: true });
+    clearRepoCache();
+
+    const pruned = pruneWorktreeMappings({ olderThanDays: 30, prunedOnly: true, nowMs });
+    assert.equal(pruned.removed, 1);
+    assert.equal(pruned.kept, 1);
+
+    const remaining = inspectWorktrees({ nowMs });
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0].repoName, "keep-repo");
+    clearRepoCache();
+  });
 });
